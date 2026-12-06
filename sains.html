@@ -1435,6 +1435,18 @@
         function handlePrint() {
             const esc = (value) => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
             const html = (id) => document.getElementById(id)?.innerHTML || '';
+            const numberedListHtml = (id) => {
+                const source = document.getElementById(id);
+                if (!source) return '';
+                const clone = source.cloneNode(true);
+                // PDF renderer: force both Objektif and Kriteria Kejayaan to use numbering.
+                if (clone.tagName === 'UL') {
+                    const ol = document.createElement('ol');
+                    ol.innerHTML = clone.innerHTML;
+                    return ol.outerHTML;
+                }
+                return clone.innerHTML || '';
+            };
             const text = (id) => document.getElementById(id)?.innerText || '';
             const mode = text('out-mode-display') || 'STANDARD';
             const title = text('out-title') || 'SAINS TAHUN 3';
@@ -1445,8 +1457,8 @@
             const unit = text('out-unit');
             const sk = html('out-sk');
             const sp = html('out-sp');
-            const objektif = html('out-objektif');
-            const kriteria = html('out-kriteria');
+            const objektif = numberedListHtml('out-objektif');
+            const kriteria = numberedListHtml('out-kriteria');
             const induksi = html('out-induksi');
             const langkah1 = html('out-langkah1');
             const langkah2 = html('out-langkah2');
@@ -1581,31 +1593,36 @@
 
             printWindow.document.write(`<!doctype html><html lang="ms"><head><meta charset="utf-8"><title>RPH ${esc(title)}</title>
 <style>
-@page { size: A4 portrait; margin: 10mm; }
+@page { size: A4 portrait !important; margin: 10mm; }
 * { box-sizing: border-box; }
-html,body { margin:0; padding:0; background:#fff; color:#111; font-family: Arial, Helvetica, sans-serif; font-size:10.5px; line-height:1.35; }
-body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.page { width:190mm; min-height:277mm; margin:0 auto; position:relative; overflow:hidden; }
-.page + .page { page-break-before:always; }
-.header { text-align:center; border:1.5px solid #111; padding:7px 8px; margin-bottom:8px; }
+html { width:210mm; background:#fff; }
+html,body { margin:0; padding:0; background:#fff; color:#111; font-family: Arial, Helvetica, sans-serif; font-size:10.5px; line-height:1.35; writing-mode:horizontal-tb; }
+body { width:190mm; margin:0 auto; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width:190mm; height:277mm; min-height:277mm; margin:0 auto; position:relative; overflow:hidden; break-after:page; page-break-after:always; }
+.page + .page { break-before:page; page-break-before:always; }
+.page:last-child { break-after:auto; page-break-after:auto; }
+.header { text-align:center; border:1.5px solid #111; padding:5px 8px; margin-bottom:6px; }
 .header.compact { padding:6px 8px; }
-.header-title { font-size:15px; font-weight:700; letter-spacing:.4px; }
-.header-subtitle { font-size:11px; font-weight:700; margin-top:2px; }
+.header-title { font-size:14px; font-weight:700; letter-spacing:.4px; }
+.header-subtitle { font-size:10px; font-weight:700; margin-top:1px; }
 .info-table { width:100%; border-collapse:collapse; margin-bottom:7px; }
 .info-table th,.info-table td { border:1px solid #222; padding:5px 6px; vertical-align:top; }
 .info-table th { width:17%; background:#f3f4f6; text-align:left; font-weight:700; }
 .info-table td { width:33%; }
-.section-title { font-weight:700; font-size:10.5px; border:1px solid #222; background:#e5e7eb; padding:4px 6px; margin-top:6px; page-break-after:avoid; }
+.section-title { font-weight:700; font-size:10px; border:1px solid #222; background:#e5e7eb; padding:3px 6px; margin-top:4px; page-break-after:avoid; }
 .main-activity { margin-top:8px; text-align:center; background:#d1d5db; }
 .boxed { border:1px solid #222; padding:5px 7px; margin-bottom:3px; }
 .boxed > div, .boxed p { margin:0 0 3px 0; }
+.boxed ol { margin:2px 0 2px 20px; padding:0; list-style-type:decimal; }
+.boxed ol li { margin:0 0 3px 0; padding-left:2px; }
+.boxed ul { margin:2px 0 2px 20px; padding:0; }
 .intro { margin-bottom:3px !important; }
-.activity-block { border:1px solid #222; border-top:0; padding:5px 7px; page-break-inside:avoid; }
+.activity-block { border:1px solid #222; border-top:0; padding:4px 7px; page-break-inside:avoid; }
 .activity-title { font-weight:700; margin-bottom:3px; }
 .activity-body { padding-left:5px; }
-.activity-body p { margin:0 0 3px 0; }
+.activity-body p { margin:0 0 2px 0; }
 .activity-body ul,.activity-body ol { margin:2px 0 3px 18px; padding:0; }
-.activity-body li { margin-bottom:2px; }
+.activity-body li { margin-bottom:1px; }
 .three-col { display:grid; grid-template-columns:1fr 1fr 1fr; gap:5px; }
 .three-col > div { border:1px solid #bbb; padding:4px; min-height:42px; }
 .three-col strong { display:block; margin-bottom:3px; }
@@ -1623,7 +1640,7 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .signature-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-top:18mm; text-align:center; }
 .signature-line { border-bottom:1px solid #222; height:14mm; margin-bottom:4px; }
 .muted { color:#666; }
-@media screen { body { padding:12px; background:#eee; } .page { background:#fff; box-shadow:0 0 8px rgba(0,0,0,.18); margin-bottom:15px; padding:0; } }
+@media screen { body { width:auto; padding:12px; background:#eee; } .page { width:190mm; height:auto; min-height:277mm; background:#fff; box-shadow:0 0 8px rgba(0,0,0,.18); margin:0 auto 15px; padding:0; } }
 @media print { .page { box-shadow:none; margin:0; } }
 </style></head><body>${page1}${page2}<script>setTimeout(()=>{window.print();window.close();},350);<\/script></body></html>`);
             printWindow.document.close();
