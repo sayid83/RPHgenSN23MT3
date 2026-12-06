@@ -492,7 +492,7 @@
               </div>
             </div>
             
-            <p class="text-center text-slate-400 text-xs md:text-sm mt-8 mb-4 no-print">© 2024 Penjana RPH Digital - Dikuasai oleh Gemini AI</p>
+            <p class="text-center text-slate-400 text-xs md:text-sm mt-8 mb-4 no-print">© 2024 Penjana RPH Digital - Dikuasai oleh Hermes AI</p>
         </div>
     </main>
 
@@ -961,6 +961,15 @@
         async function generateRPH() {
             const btn = document.getElementById('generate-btn');
             const errorDiv = document.getElementById('error-msg');
+
+            // Safety guard: if the button is somehow triggered before
+            // SK/SP are selected, show a visible message instead of doing nothing.
+            if (selectedSK.length === 0 || selectedSP.length === 0) {
+                document.getElementById('error-text').innerText =
+                    'Sila pilih sekurang-kurangnya 1 SK dan 1 SP sebelum menjana RPH.';
+                errorDiv.classList.remove('hidden');
+                return;
+            }
             const resultSec = document.getElementById('result-section');
             const statusIndicator = document.getElementById('status-indicator');
             const mode = document.getElementById('modeRPH').value;
@@ -1324,8 +1333,9 @@ window.addEventListener('DOMContentLoaded', function () {
   const params = new URLSearchParams(window.location.search);
   const tahun = params.get('tahun');
   const select = document.getElementById('tahunSelect');
-  if (tahun && select) {
-    select.value = tahun;
+  if (select) {
+    if (tahun === '2' || tahun === 'tahun2') select.value = 'tahun2';
+    else if (tahun === '3' || tahun === 'tahun3') select.value = 'tahun3';
     if (typeof handleTahunChange === 'function') handleTahunChange();
   }
 });
