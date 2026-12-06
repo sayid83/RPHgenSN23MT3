@@ -259,7 +259,11 @@
                 </p>
             </div>
             
-            <div class="flex items-center gap-4">
+            <div class="flex items-center gap-2 md:gap-3">
+                <button onclick="clearRPHCache()" class="group flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white px-3 md:px-4 py-2 md:py-2.5 rounded-lg md:rounded-xl transition-all duration-300 text-xs md:text-sm font-semibold backdrop-blur-md shadow-lg hover:shadow-rose-500/20 active:scale-95" title="Padam Cache RPH">
+                    <i data-lucide="trash-2" class="w-4 h-4 group-hover:scale-110 transition-transform duration-300"></i>
+                    <span class="hidden sm:inline">Clear Cache</span>
+                </button>
                 <button onclick="confirmReset()" class="group flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white px-3 md:px-4 py-2 md:py-2.5 rounded-lg md:rounded-xl transition-all duration-300 text-xs md:text-sm font-semibold backdrop-blur-md shadow-lg hover:shadow-rose-500/20 active:scale-95" title="Tetapkan Semula">
                     <i data-lucide="refresh-cw" class="w-4 h-4 group-hover:rotate-180 transition-transform duration-500"></i>
                     <span class="hidden sm:inline">Reset</span>
@@ -1356,6 +1360,39 @@
         }
 
         // --- BUTTON HANDLERS ---
+        function clearRPHCache() {
+            if (!confirm("Adakah anda pasti mahu memadam semua cache RPH Sains?\n\nCache sahaja akan dipadam. Input borang dan RPH yang sedang dipaparkan tidak akan diubah.")) {
+                return;
+            }
+
+            let clearedCount = 0;
+
+            try {
+                for (let i = localStorage.length - 1; i >= 0; i--) {
+                    const key = localStorage.key(i);
+                    if (key && key.startsWith(CACHE_PREFIX)) {
+                        localStorage.removeItem(key);
+                        clearedCount++;
+                    }
+                }
+
+                const statusIndicator = document.getElementById('status-indicator');
+
+                if (clearedCount > 0) {
+                    alert(`Cache RPH telah dibersihkan. ${clearedCount} cache dipadam.`);
+                    if (statusIndicator) {
+                        statusIndicator.innerHTML = '<i data-lucide="trash-2" class="w-4 h-4 text-rose-600"></i> Cache RPH telah dibersihkan';
+                        if (window.lucide) lucide.createIcons();
+                    }
+                } else {
+                    alert("Tiada cache RPH untuk dibersihkan.");
+                }
+            } catch (e) {
+                console.error("Gagal membersihkan cache RPH:", e);
+                alert("Cache RPH tidak dapat dibersihkan. Sila cuba lagi.");
+            }
+        }
+
         function confirmReset() { document.getElementById('confirm-modal').classList.remove('hidden'); }
         function closeModal() { document.getElementById('confirm-modal').classList.add('hidden'); }
         function resetForm() {
