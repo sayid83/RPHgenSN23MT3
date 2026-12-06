@@ -1432,106 +1432,162 @@
             anchor.click();
         }
 
-        function handlePrint() {
-            const content = document.getElementById('rph-content-text').innerHTML;
-            const printWindow = window.open('', '_blank');
-            
-            if (printWindow) {
-                printWindow.document.write(`
-                    <html>
-                    <head>
-                        <title>Cetak RPH</title>
-                        <script src="https://cdn.tailwindcss.com"><\/script>
-                        <style>
-                            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap');
-                            body { font-family: 'Inter', sans-serif; padding: 40px; }
-                            @media print {
-                                body { -webkit-print-color-adjust: exact; }
-                            }
-                        </style>
-                    
-<style id="glassy-ui">
-@media screen {
-  body{
-    background:
-      radial-gradient(circle at 8% 12%,rgba(244,114,182,.14),transparent 25%),
-      radial-gradient(circle at 92% 10%,rgba(96,165,250,.14),transparent 25%),
-      linear-gradient(135deg,#f8fafc 0%,#f1f5f9 52%,#f8fafc 100%) !important;
-  }
+        async function handlePrint() {
+            const esc = (value) => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+            const html = (id) => document.getElementById(id)?.innerHTML || '';
+            const text = (id) => document.getElementById(id)?.innerText || '';
 
-  header{
-    border-radius:0 0 24px 24px !important;
-    box-shadow:0 14px 35px rgba(15,23,42,.15) !important;
-    border-bottom:1px solid rgba(255,255,255,.28) !important;
-  }
+            const numberedListHtml = (id) => {
+                const source = document.getElementById(id);
+                if (!source) return '';
+                const items = Array.from(source.querySelectorAll('li'));
+                if (items.length) return `<ol>${items.map(li => `<li>${li.innerHTML}</li>`).join('')}</ol>`;
+                return source.innerHTML || '';
+            };
 
-  main > section,
-  #input-section,
-  #result-section{
-    background:rgba(255,255,255,.68) !important;
-    border:1px solid rgba(255,255,255,.86) !important;
-    box-shadow:
-      0 18px 45px rgba(15,23,42,.09),
-      inset 0 1px 0 rgba(255,255,255,.95) !important;
-    backdrop-filter:blur(20px) saturate(125%) !important;
-    -webkit-backdrop-filter:blur(20px) saturate(125%) !important;
-  }
+            const mode = text('out-mode-display') || 'STANDARD';
+            const title = text('out-title') || 'SAINS TAHUN 3';
+            const tarikh = text('out-tarikh');
+            const kelas = text('out-kelas');
+            const masa = text('out-masa');
+            const tema = text('out-tema');
+            const unit = text('out-unit');
+            const sk = html('out-sk');
+            const sp = html('out-sp');
+            const objektif = numberedListHtml('out-objektif');
+            const kriteria = numberedListHtml('out-kriteria');
+            const induksi = html('out-induksi');
+            const langkah1 = html('out-langkah1');
+            const langkah2 = html('out-langkah2');
+            const langkah3 = html('out-langkah3');
+            const penutup = html('out-penutup');
+            const pak21 = text('out-pak21-name');
+            const bbm = text('out-bbm');
+            const emk = text('out-emk');
+            const nilai = text('out-nilai');
+            const kbat = text('out-kbat');
+            const pbd = text('out-pbd');
+            const terbeza = document.getElementById('container-langkah2-terbeza');
+            const isTerbeza = terbeza && !terbeza.classList.contains('hidden');
+            const pemulihan = html('out-pemulihan');
+            const pengukuhan = html('out-pengukuhan');
+            const pengayaan = html('out-pengayaan');
 
-  input,select,textarea{
-    background:rgba(255,255,255,.68) !important;
-    border-color:rgba(148,163,184,.35) !important;
-    box-shadow:inset 0 1px 2px rgba(15,23,42,.025),0 1px 0 rgba(255,255,255,.75) !important;
-    backdrop-filter:blur(8px);
-  }
-  input:focus,select:focus,textarea:focus{
-    background:rgba(255,255,255,.88) !important;
-    box-shadow:0 0 0 3px rgba(59,130,246,.10),0 8px 18px rgba(15,23,42,.06) !important;
-  }
+            const spText = document.getElementById('out-sp')?.innerText || '';
+            const kpsMap = [
+                ['memerhati', 'Memerhati'], ['mengelas', 'Mengelas'],
+                ['mengukur dan menggunakan nombor', 'Mengukur dan menggunakan nombor'],
+                ['membuat inferens', 'Membuat inferens'], ['meramal', 'Meramal'],
+                ['berkomunikasi', 'Berkomunikasi'],
+                ['menggunakan perhubungan ruang dan masa', 'Menggunakan perhubungan ruang dan masa'],
+                ['mentafsir data', 'Mentafsir data'], ['mendefinisi secara operasi', 'Mendefinisi secara operasi'],
+                ['mengawal pemboleh ubah', 'Mengawal pemboleh ubah'],
+                ['membuat hipotesis', 'Membuat hipotesis'], ['mengeksperimen', 'Mengeksperimen']
+            ];
+            const kps = kpsMap.filter(([needle]) => spText.toLowerCase().includes(needle)).map(([, label]) => label);
+            const kpsHtml = kps.length ? kps.map(v => `<span class="check-item">☑ ${esc(v)}</span>`).join('') : '<span class="muted">—</span>';
 
-  button{
-    transition:transform .18s ease,box-shadow .18s ease,filter .18s ease !important;
-  }
-  button:hover{
-    transform:translateY(-1px);
-    filter:saturate(1.05);
-  }
+            const field = (label, body, cls='') => `<div class="field ${cls}"><div class="field-label">${label}</div><div class="field-body">${body || '<span class="muted">—</span>'}</div></div>`;
+            const activityBlock = (label, body) => `<div class="activity-block"><div class="activity-title">${label}</div><div class="activity-body">${body || '<span class="muted">—</span>'}</div></div>`;
+            const pageHeader = (label) => `<div class="header"><div class="header-title">RANCANGAN PENGAJARAN HARIAN</div><div class="header-subtitle">${esc(title)} (KSSR SEMAKAN)</div><div class="header-section">${label}</div></div>`;
+            const pageFooter = (pageNo) => `<div class="page-footer">RPH Sains Tahun 3 &nbsp;•&nbsp; Muka surat ${pageNo}</div>`;
 
-  #generate-btn{
-    box-shadow:0 10px 25px rgba(15,23,42,.13),inset 0 1px 0 rgba(255,255,255,.25) !important;
-  }
+            const page1 = `<section class="page">${pageHeader('MAKLUMAT & OBJEKTIF PEMBELAJARAN')}<table class="info-table"><tr><th>Tarikh / Hari</th><td>${esc(tarikh)}</td><th>Kelas</th><td>${esc(kelas)}</td></tr><tr><th>Masa</th><td>${esc(masa)}</td><th>Mod</th><td>${esc(mode)}</td></tr><tr><th>Tema</th><td colspan="3">${esc(tema)}</td></tr><tr><th>Tajuk / Unit</th><td colspan="3">${esc(unit)}</td></tr></table><div class="section-title">STANDARD KANDUNGAN</div><div class="boxed">${sk || '<span class="muted">—</span>'}</div><div class="section-title">STANDARD PEMBELAJARAN</div><div class="boxed">${sp || '<span class="muted">—</span>'}</div><div class="section-title">OBJEKTIF PEMBELAJARAN</div><div class="boxed objective-box"><div class="intro">Pada akhir pengajaran dan pembelajaran, murid akan dapat:</div>${objektif || '<span class="muted">—</span>'}</div><div class="section-title">KRITERIA KEJAYAAN</div><div class="boxed objective-box">${kriteria || '<span class="muted">—</span>'}</div>${pageFooter(1)}</section>`;
 
-  .area{opacity:.45}
-}
+            const page2 = `<section class="page">${pageHeader('AKTIVITI PEMBELAJARAN & PEMUDAHCARAAN (PdPc)')}<div class="activity-wrap">${activityBlock('Set Induksi', induksi)}${activityBlock('Langkah 1', langkah1)}${isTerbeza ? `<div class="activity-block"><div class="activity-title">Langkah 2 — Pengajaran Terbeza</div><div class="three-col"><div><strong>Pemulihan</strong>${pemulihan || '<span class="muted">—</span>'}</div><div><strong>Pengukuhan</strong>${pengukuhan || '<span class="muted">—</span>'}</div><div><strong>Pengayaan</strong>${pengayaan || '<span class="muted">—</span>'}</div></div></div>` : activityBlock(`Langkah 2 (PAK21: ${esc(pak21 || '—')})`, langkah2)}${activityBlock('Langkah 3', langkah3)}${activityBlock('Penutup', penutup)}</div>${pageFooter(2)}</section>`;
 
-@media (max-width:640px){
-  header{border-radius:0 0 18px 18px !important}
-  main > section,#input-section,#result-section{
-    border-radius:20px !important;
-    box-shadow:0 12px 28px rgba(15,23,42,.08),inset 0 1px 0 rgba(255,255,255,.9) !important;
-  }
-}
-</style>
+            const page3 = `<section class="page">${pageHeader('ELEMEN PERANCANGAN & PENTAKSIRAN')}<div class="grid-2">${field('BAHAN BANTU MENGAJAR (BBM)', esc(bbm))}${field('ELEMEN MERENTAS KURIKULUM (EMK)', esc(emk))}${field('NILAI MURNI', esc(nilai))}${field('PENTAKSIRAN BILIK DARJAH (PBD)', esc(pbd))}${field('KBAT', esc(kbat))}${field('KEMAHIRAN PROSES SAINS (KPS)', `<div class="checks">${kpsHtml}</div>`)}${field('KEMAHIRAN MANIPULATIF', '<span class="muted">—</span>')}${field('KAEDAH PdPc', '<span class="muted">—</span>')}${field('ALAT BERFIKIR', '<span class="muted">—</span>')}${field('ARAS PEMIKIRAN', esc(kbat))}</div><div class="section-title">PAK21</div><div class="boxed"><strong>Strategi:</strong> ${esc(pak21 || '—')}</div><div class="section-title">TAHAP PENGUASAAN (PBD)</div><div class="tp-box"><span>☐ TP1</span><span>☐ TP2</span><span>☐ TP3</span><span>☐ TP4</span><span>☐ TP5</span><span>☐ TP6</span></div>${pageFooter(3)}</section>`;
 
-</head>
-                    <body>
-                        ${content}
-                        <script>
-                            setTimeout(() => {
-                                window.print();
-                                window.close();
-                            }, 500);
-                        <\/script>
-                    </body>
-                    </html>
-                `);
-                printWindow.document.close();
-            } else {
-                alert("Sila benarkan 'Pop-ups' untuk laman web ini bagi cetakan yang lebih kemas. Mencuba cetakan biasa...");
-                window.focus();
-                window.print();
+            const page4 = `<section class="page">${pageHeader('CATATAN, REFLEKSI & PENGESAHAN')}<div class="section-title">CATATAN</div><div class="blank-box catatan-box"></div><div class="section-title">REFLEKSI / CATATAN IMPAK</div><div class="reflection-box"><div>___ / ___ murid mencapai objektif pembelajaran dan diberi latihan pengayaan.</div><div>___ / ___ murid belum menguasai objektif pembelajaran dan diberi bimbingan pemulihan.</div><div class="mt">Catatan Penangguhan (Jika ada):</div><div class="line"></div><div class="line"></div><div class="line"></div></div><div class="signature-grid"><div><div class="signature-line"></div><strong>Disediakan oleh</strong></div><div><div class="signature-line"></div><strong>Disemak oleh</strong></div><div><div class="signature-line"></div><strong>Disahkan oleh</strong></div></div>${pageFooter(4)}</section>`;
+
+            // Build an off-screen portrait canvas. This bypasses the browser Print dialog,
+            // so A4 portrait is fixed and browser date/time/URL headers cannot appear.
+            const host = document.createElement('div');
+            host.id = 'pdf-export-host';
+            host.innerHTML = `<div id="pdf-export-pages">${page1}${page2}${page3}${page4}</div>`;
+            host.style.cssText = 'position:fixed;left:-100000px;top:0;width:210mm;background:#fff;z-index:-1;';
+            document.body.appendChild(host);
+
+            const css = document.createElement('style');
+            css.textContent = `
+                #pdf-export-host,*{box-sizing:border-box}
+                #pdf-export-host{font-family:Arial,Helvetica,sans-serif;font-size:10.5px;line-height:1.35;color:#111}
+                #pdf-export-host .page{width:210mm;height:297mm;padding:10mm;position:relative;background:#fff;overflow:hidden}
+                #pdf-export-host .header{text-align:center;border:1.4px solid #111;padding:5px 8px 4px;margin-bottom:7px}
+                #pdf-export-host .header-title{font-size:14px;font-weight:700;letter-spacing:.3px}
+                #pdf-export-host .header-subtitle{font-size:10px;font-weight:700;margin-top:1px}
+                #pdf-export-host .header-section{font-size:9px;font-weight:700;margin-top:4px;letter-spacing:.2px}
+                #pdf-export-host .info-table{width:100%;border-collapse:collapse;margin-bottom:7px}
+                #pdf-export-host .info-table th,#pdf-export-host .info-table td{border:1px solid #222;padding:5px 6px;vertical-align:top}
+                #pdf-export-host .info-table th{width:17%;background:#f1f2f4;text-align:left;font-weight:700}
+                #pdf-export-host .info-table td{width:33%}
+                #pdf-export-host .section-title{font-weight:700;font-size:10px;border:1px solid #222;background:#e4e6e9;padding:4px 6px;margin-top:6px}
+                #pdf-export-host .boxed{border:1px solid #222;padding:6px 8px;margin-bottom:3px}
+                #pdf-export-host .boxed p{margin:0 0 3px}
+                #pdf-export-host .boxed ol{margin:3px 0 2px 21px;padding:0;list-style-type:decimal}
+                #pdf-export-host .boxed ol li{margin:0 0 4px;padding-left:2px}
+                #pdf-export-host .intro{margin-bottom:4px!important}
+                #pdf-export-host .activity-wrap{border:1px solid #222}
+                #pdf-export-host .activity-block{padding:6px 8px;border-bottom:1px solid #222}
+                #pdf-export-host .activity-block:last-child{border-bottom:0}
+                #pdf-export-host .activity-title{font-weight:700;margin-bottom:3px}
+                #pdf-export-host .activity-body{padding-left:5px}
+                #pdf-export-host .activity-body p{margin:0 0 3px}
+                #pdf-export-host .activity-body ul,#pdf-export-host .activity-body ol{margin:3px 0 3px 19px;padding:0}
+                #pdf-export-host .activity-body li{margin-bottom:2px}
+                #pdf-export-host .three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
+                #pdf-export-host .three-col>div{border:1px solid #aaa;padding:5px;min-height:50px}
+                #pdf-export-host .three-col strong{display:block;margin-bottom:3px}
+                #pdf-export-host .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+                #pdf-export-host .field{border:1px solid #222;padding:6px 7px;min-height:42px}
+                #pdf-export-host .field-label{font-weight:700;font-size:9px;margin-bottom:3px}
+                #pdf-export-host .field-body{min-height:16px}
+                #pdf-export-host .checks{display:flex;flex-wrap:wrap;gap:3px 8px}
+                #pdf-export-host .tp-box{border:1px solid #222;padding:9px 7px;display:flex;justify-content:space-around;font-weight:700}
+                #pdf-export-host .blank-box{border:1px solid #222}
+                #pdf-export-host .catatan-box{height:75mm}
+                #pdf-export-host .reflection-box{border:1px solid #222;padding:9px;min-height:62mm}
+                #pdf-export-host .reflection-box>div{margin-bottom:8px}
+                #pdf-export-host .reflection-box .mt{margin-top:12px}
+                #pdf-export-host .line{border-bottom:1px solid #555;height:14px}
+                #pdf-export-host .signature-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:18mm;text-align:center}
+                #pdf-export-host .signature-line{border-bottom:1px solid #222;height:14mm;margin-bottom:4px}
+                #pdf-export-host .page-footer{position:absolute;left:10mm;right:10mm;bottom:5mm;text-align:right;font-size:8.5px;color:#555}
+                #pdf-export-host .muted{color:#666}
+            `;
+            host.prepend(css);
+
+            try {
+                if (!window.jspdf || !window.html2canvas) {
+                    await new Promise((resolve, reject) => {
+                        let pending = 2, failed = false;
+                        const done = () => { if (--pending === 0) resolve(); };
+                        const fail = () => { if (!failed) { failed = true; reject(new Error('Library PDF tidak dapat dimuat.')); } };
+                        const s1 = document.createElement('script'); s1.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'; s1.onload=done; s1.onerror=fail; document.head.appendChild(s1);
+                        const s2 = document.createElement('script'); s2.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'; s2.onload=done; s2.onerror=fail; document.head.appendChild(s2);
+                    });
+                }
+
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF({orientation:'portrait', unit:'mm', format:'a4', compress:true});
+                const pages = Array.from(host.querySelectorAll('.page'));
+
+                for (let i = 0; i < pages.length; i++) {
+                    const canvas = await window.html2canvas(pages[i], {scale:2, backgroundColor:'#ffffff', useCORS:true, logging:false, width:794, height:1123});
+                    const img = canvas.toDataURL('image/jpeg', 0.92);
+                    if (i > 0) doc.addPage('a4', 'portrait');
+                    doc.addImage(img, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+                }
+
+                const safeTitle = (title || 'RPH Sains Tahun 3').replace(/[^a-z0-9\-_ ]/gi,'').trim() || 'RPH Sains Tahun 3';
+                doc.save(`${safeTitle}.pdf`);
+            } catch (error) {
+                console.error(error);
+                alert('PDF tidak dapat dijana. Sila pastikan internet tersedia dan cuba lagi.');
+            } finally {
+                host.remove();
             }
         }
-    </script>
 <script>
 window.addEventListener('DOMContentLoaded', function () {
   const params = new URLSearchParams(window.location.search);
