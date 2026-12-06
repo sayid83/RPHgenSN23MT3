@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>RPH Generator — Matematik Tahun 3</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; overflow-x: hidden; -webkit-tap-highlight-color: transparent; }
+        
+        /* --- TEKNIK CETAKAN: CSS FALLBACK (Jika Popup Disekat) --- */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            body {
+                background: white !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                height: auto !important;
+                overflow: visible !important;
+            }
+            #result-section, 
+            #rph-content-text,
+            #rph-content-text * {
+                visibility: visible !important;
+            }
+            /* Reset container untuk cetakan penuh */
+            .print-container {
+                position: absolute !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                box-shadow: none !important;
+                border: none !important;
+                background: white !important;
+            }
+            .no-print, header, .area, #input-section, #status-indicator, .flex.gap-2 {
+                display: none !important;
+            }
+        }
+
+        select::-webkit-scrollbar { width: 8px; }
+        select::-webkit-scrollbar-thumb { background-color: #0d9488; border-radius: 4px; } /* Teal-600 */
+
+        /* --- ANIMATED BACKGROUND BUBBLES (TEAL THEME) --- */
+        .area {
+            background: #f0fdfa; /* Teal-50 base */
+            width: 100%;
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 0; /* Behind everything */
+            pointer-events: none; /* Let clicks pass through */
+        }
+
+        .circles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+        }
+
+        .circles li {
+            position: absolute;
+            display: block;
+            list-style: none;
+            width: 20px;
+            height: 20px;
+            background: rgba(20, 184, 166, 0.15); /* Teal-500 with low opacity */
+            animation: animate 25s linear infinite;
+            bottom: -150px;
+            border-radius: 50%;
+        }
+
+        /* Randomize bubbles */
+        .circles li:nth-child(1) { left: 25%; width: 80px; height: 80px; animation-delay: 0s; }
+        .circles li:nth-child(2) { left: 10%; width: 20px; height: 20px; animation-delay: 2s; animation-duration: 12s; }
+        .circles li:nth-child(3) { left: 70%; width: 20px; height: 20px; animation-delay: 4s; }
+        .circles li:nth-child(4) { left: 40%; width: 60px; height: 60px; animation-delay: 0s; animation-duration: 18s; }
+        .circles li:nth-child(5) { left: 65%; width: 20px; height: 20px; animation-delay: 0s; }
+        .circles li:nth-child(6) { left: 75%; width: 110px; height: 110px; animation-delay: 3s; }
+        .circles li:nth-child(7) { left: 35%; width: 150px; height: 150px; animation-delay: 7s; }
+        .circles li:nth-child(8) { left: 50%; width: 25px; height: 25px; animation-delay: 15s; animation-duration: 45s; }
+        .circles li:nth-child(9) { left: 20%; width: 15px; height: 15px; animation-delay: 2s; animation-duration: 35s; }
+        .circles li:nth-child(10) { left: 85%; width: 150px; height: 150px; animation-delay: 0s; animation-duration: 11s; }
+
+        @keyframes animate {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; border-radius: 50%; }
+            100% { transform: translateY(-1000px) rotate(720deg); opacity: 0; border-radius: 50%; }
+        }
+    </style>
+
+<style id="glassy-ui">
+@media screen {
+  body{
+    background:
+      radial-gradient(circle at 8% 12%,rgba(244,114,182,.14),transparent 25%),
+      radial-gradient(circle at 92% 10%,rgba(96,165,250,.14),transparent 25%),
+      linear-gradient(135deg,#f8fafc 0%,#f1f5f9 52%,#f8fafc 100%) !important;
+  }
+
+  header{
+    border-radius:0 0 24px 24px !important;
+    box-shadow:0 14px 35px rgba(15,23,42,.15) !important;
+    border-bottom:1px solid rgba(255,255,255,.28) !important;
+  }
+
+  main > section,
+  #input-section,
+  #result-section{
+    background:rgba(255,255,255,.68) !important;
+    border:1px solid rgba(255,255,255,.86) !important;
+    box-shadow:
+      0 18px 45px rgba(15,23,42,.09),
+      inset 0 1px 0 rgba(255,255,255,.95) !important;
+    backdrop-filter:blur(20px) saturate(125%) !important;
+    -webkit-backdrop-filter:blur(20px) saturate(125%) !important;
+  }
+
+  input,select,textarea{
+    background:rgba(255,255,255,.68) !important;
+    border-color:rgba(148,163,184,.35) !important;
+    box-shadow:inset 0 1px 2px rgba(15,23,42,.025),0 1px 0 rgba(255,255,255,.75) !important;
+    backdrop-filter:blur(8px);
+  }
+  input:focus,select:focus,textarea:focus{
+    background:rgba(255,255,255,.88) !important;
+    box-shadow:0 0 0 3px rgba(59,130,246,.10),0 8px 18px rgba(15,23,42,.06) !important;
+  }
+
+  button{
+    transition:transform .18s ease,box-shadow .18s ease,filter .18s ease !important;
+  }
+  button:hover{
+    transform:translateY(-1px);
+    filter:saturate(1.05);
+  }
+
+  #generate-btn{
+    box-shadow:0 10px 25px rgba(15,23,42,.13),inset 0 1px 0 rgba(255,255,255,.25) !important;
+  }
+
+  .area{opacity:.45}
+}
+
+@media (max-width:640px){
+  header{border-radius:0 0 18px 18px !important}
+  main > section,#input-section,#result-section{
+    border-radius:20px !important;
+    box-shadow:0 12px 28px rgba(15,23,42,.08),inset 0 1px 0 rgba(255,255,255,.9) !important;
+  }
+}
+</style>
+
+</head>
+<body class="bg-teal-50 text-slate-800 pb-20 relative">
+
+    <!-- BACKGROUND ANIMATION CONTAINER -->
+    <div class="area">
+        <ul class="circles">
+            <li></li><li></li><li></li><li></li><li></li>
+            <li></li><li></li><li></li><li></li><li></li>
+        </ul>
+    </div>
+
+    <!-- API KEY CONFIGURATION SECTION -->
+    <script>
+        let hermesKeyIndex = 0;
+        // =======================================================================
+        // =======================================================================
+        // HERMES API + SERVERASAI
+        // Webapp -> Hermes API Server -> ServerasAI
+        // =======================================================================
+        const HERMES_API_URL = "http://127.0.0.1:8642/v1/chat/completions";
+        const HERMES_API_KEY = "rph-hermes-2026-webapp";
+        const HERMES_MODEL = "asai/claude-opus-5.5";
+        const MAX_RETRIES_PER_KEY = 1;
+
+        // =======================================================================
+    </script>
+
+    <!-- HEADER (MOBILE OPTIMIZED - TEAL THEME) -->
+    <header class="bg-gradient-to-br from-teal-600 via-cyan-700 to-emerald-800 text-white p-4 md:p-6 shadow-xl no-print sticky top-0 z-40 relative overflow-hidden border-b border-white/10">
+        
+        <!-- Decorative Glow Effects in Header -->
+        <div class="absolute top-0 right-0 -mt-20 -mr-20 w-64 h-64 bg-white/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute bottom-0 left-0 -mb-20 -ml-20 w-64 h-64 bg-emerald-500/20 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between relative z-50 gap-4">
+            <div class="w-full sm:w-auto flex justify-between items-center sm:block">
+                <div class="flex items-center gap-3 md:gap-4 tracking-tight">
+                    <!-- Logo Container with Glass Effect -->
+                    <div class="relative p-1 bg-white/20 rounded-xl backdrop-blur-md shadow-inner border border-white/20 overflow-hidden w-10 h-10 md:w-14 md:h-14 flex items-center justify-center group flex-shrink-0">
+                        <i data-lucide="calculator" class="absolute w-6 h-6 md:w-8 md:h-8 text-white/50"></i>
+                        <img src="favicon.png" 
+                             alt="Logo Sekolah" 
+                             class="relative z-10 w-full h-full object-contain drop-shadow-md group-hover:scale-110 transition-transform duration-300"
+                             referrerpolicy="no-referrer"
+                             onerror="this.style.display='none';"> 
+                    </div>
+                    <div class="flex flex-col leading-tight">
+                        <h1 class="text-lg md:text-3xl font-extrabold text-white">RPH <span class="hidden sm:inline">Generator</span> <span class="text-teal-200">MATE</span></h1>
+                        <p class="text-teal-100 text-[10px] md:text-sm font-medium flex items-center gap-2 opacity-90">
+                            <span class="relative flex h-2 w-2">
+                              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                              <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                            </span>
+                            <span class="hidden sm:inline">Penjana RPH Pintar (KSSR Semakan)</span>
+                            <span class="sm:hidden">KSSR Semakan</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-4 w-full sm:w-auto justify-end">
+                <button onclick="confirmReset()" class="w-full sm:w-auto justify-center group flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white px-4 py-2.5 rounded-xl transition-all duration-300 text-sm font-semibold backdrop-blur-md shadow-lg hover:shadow-teal-500/20 active:scale-95" title="Tetapkan Semula">
+                    <i data-lucide="refresh-cw" class="w-4 h-4 group-hover:rotate-180 transition-transform duration-500"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto p-3 md:p-8 relative z-10">
+        
+        <!-- INPUT SECTION -->
+        <section id="input-section" class="bg-white/95 backdrop-blur-sm rounded-xl md:rounded-2xl shadow-lg border border-slate-200/60 p-4 md:p-8 mb-8 no-print relative overflow-hidden ring-1 ring-slate-900/5">
+            
+            <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-6 md:mb-8 pb-4 border-b border-slate-100">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-1.5 bg-teal-100 rounded-lg text-teal-600">
+                        <i data-lucide="sparkles" class="w-5 h-5"></i>
+                    </div>
+                    <h2 class="text-base md:text-lg font-bold text-slate-800">Tetapan Pengajaran</h2>
+                </div>
+                
+                <div class="flex flex-col sm:flex-row w-full md:w-auto gap-3">
+                    <div class="relative group flex-1 md:flex-none">
+                        <select id="tahunSelect" onchange="handleTahunChange()" class="w-full pl-4 pr-10 py-3 bg-white border border-teal-200 text-teal-900 rounded-xl text-base md:text-sm focus:border-teal-500 focus:ring-2 focus:ring-teal-200 outline-none transition appearance-none cursor-pointer font-bold shadow-sm hover:bg-teal-50">
+                            <option value="tahun3" selected>MATEMATIK THN 3</option>
+                        </select>
+                        <i data-lucide="book" class="absolute right-3 top-3.5 text-teal-500 w-4 h-4 pointer-events-none"></i>
+                    </div>
+
+                    <div class="relative group flex-1 md:flex-none">
+                        <select id="modeRPH" class="w-full pl-4 pr-10 py-3 bg-teal-50 border border-teal-200 text-teal-900 rounded-xl text-base md:text-sm focus:border-teal-500 focus:ring-2 focus:ring-teal-200 outline-none transition appearance-none cursor-pointer font-bold shadow-sm hover:bg-teal-100">
+                            <option value="normal">Mode: Normal</option>
+                            <option value="terperinci">Mode: Pembelajaran Terbeza</option>
+                        </select>
+                        <i data-lucide="layers" class="absolute right-3 top-3.5 text-teal-500 w-4 h-4 pointer-events-none group-hover:text-teal-600"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5 tracking-wider">Masa</label>
+                    <div class="relative">
+                      <select id="masa" class="w-full p-3.5 bg-slate-50 border border-slate-300 rounded-xl text-base md:text-sm focus:border-teal-500 focus:ring-2 focus:ring-teal-100 outline-none appearance-none cursor-pointer">
+                        <option value="30 Minit">30 Minit</option>
+                        <option value="60 Minit" selected>60 Minit</option>
+                      </select>
+                      <i data-lucide="chevron-down" class="absolute right-3 top-4 text-slate-400 w-4 h-4 pointer-events-none"></i>
+                    </div>
+                </div>
+
+                <div class="md:col-span-2">
+                  <label class="block text-xs font-bold text-teal-900 uppercase mb-1.5 tracking-wider">Bidang Pembelajaran</label>
+                  <div class="relative">
+                    <select id="tema" onchange="handleTemaChange()" class="w-full p-3.5 bg-white border border-slate-300 rounded-xl shadow-sm appearance-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100 outline-none cursor-pointer text-base md:text-sm">
+                      <option value="">-- Pilih Bidang --</option>
+                    </select>
+                    <i data-lucide="chevron-down" class="absolute right-3 top-4 text-slate-400 w-5 h-5 pointer-events-none"></i>
+                  </div>
+                </div>
+
+                <div class="md:col-span-2">
+                  <label class="block text-xs font-bold text-teal-900 uppercase mb-1.5 tracking-wider">Tajuk</label>
+                  <div class="relative">
+                    <select id="unit" onchange="handleUnitChange()" disabled class="w-full p-3.5 bg-white border border-slate-300 rounded-xl shadow-sm appearance-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100 outline-none disabled:bg-slate-50 disabled:text-slate-400 cursor-pointer transition text-base md:text-sm">
+                      <option value="">-- Pilih Tajuk --</option>
+                    </select>
+                    <i data-lucide="chevron-down" class="absolute right-3 top-4 text-slate-400 w-5 h-5 pointer-events-none"></i>
+                  </div>
+                </div>
+
+                <!-- Multi-Select SK -->
+                <div class="md:col-span-2">
+                  <label class="block text-xs font-bold text-teal-900 uppercase mb-1.5 tracking-wider">Standard Kandungan (SK)</label>
+                  <div class="relative">
+                    <select id="sk" onchange="handleAddSK()" disabled class="w-full p-3.5 bg-white border border-slate-300 rounded-xl shadow-sm appearance-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100 outline-none disabled:bg-slate-50 disabled:text-slate-400 cursor-pointer transition text-base md:text-sm">
+                      <option value="">-- Tambah SK (Boleh pilih lebih dari satu) --</option>
+                    </select>
+                    <i data-lucide="plus" class="absolute right-3 top-4 text-teal-600 w-5 h-5 pointer-events-none"></i>
+                  </div>
+                  <div id="sk-tags-container" class="mt-3 flex flex-wrap gap-2 min-h-[24px]">
+                      <p class="text-xs text-slate-400 italic mt-1 flex items-center gap-1" id="no-sk-msg">
+                          <i data-lucide="info" class="w-3 h-3"></i> Tiada SK dipilih.
+                      </p>
+                  </div>
+                </div>
+
+                <!-- Multi-Select SP -->
+                <div class="md:col-span-2">
+                  <label class="block text-xs font-bold text-teal-900 uppercase mb-1.5 tracking-wider">Standard Pembelajaran (SP)</label>
+                  <div class="relative">
+                    <select id="sp-select" onchange="handleAddSP()" disabled class="w-full p-3.5 bg-white border border-slate-300 rounded-xl shadow-sm appearance-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100 outline-none disabled:bg-slate-50 disabled:text-slate-400 cursor-pointer transition text-base md:text-sm">
+                      <option value="">-- Tambah SP (Boleh pilih lebih dari satu) --</option>
+                    </select>
+                    <i data-lucide="plus" class="absolute right-3 top-4 text-teal-600 w-5 h-5 pointer-events-none"></i>
+                  </div>
+                  <div id="sp-tags-container" class="mt-3 flex flex-wrap gap-2 min-h-[24px]">
+                      <p class="text-xs text-slate-400 italic mt-1 flex items-center gap-1" id="no-sp-msg">
+                          <i data-lucide="info" class="w-3 h-3"></i> Tiada SP dipilih.
+                      </p>
+                  </div>
+                </div>
+
+                 <div class="md:col-span-2">
+                  <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5 tracking-wider">Nota Tambahan (Pilihan)</label>
+                  <input type="text" id="ciriTambahan" placeholder="Contoh: Fokus kepada sifir 3, guna duit syiling sebenar..." class="w-full p-3.5 bg-white border border-slate-300 rounded-xl shadow-sm focus:border-teal-500 focus:ring-2 focus:ring-teal-100 outline-none transition text-base md:text-sm" />
+                </div>
+            </div>
+
+            <button id="generate-btn" onclick="generateRPH()" disabled class="mt-8 w-full py-4 px-6 rounded-2xl font-extrabold text-lg tracking-wider uppercase transition-all duration-300 flex items-center justify-center gap-3 bg-slate-200 text-slate-400 cursor-not-allowed border border-slate-300 shadow-inner group overflow-hidden relative">
+                <i data-lucide="brain-circuit" class="w-6 h-6 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3 relative z-10"></i> 
+                <span class="relative z-10">Hasilkan RPH</span>
+            </button>
+            
+            <div id="error-msg" class="hidden mt-4 p-4 bg-yellow-50 border border-yellow-200 text-yellow-800 rounded-xl flex items-center gap-3 text-sm animate-in fade-in slide-in-from-top-2">
+               <i data-lucide="wifi-off" class="w-5 h-5 flex-shrink-0"></i> <span id="error-text"></span>
+            </div>
+        </section>
+
+        <!-- OUTPUT SECTION -->
+        <div id="result-section" class="hidden animate-in fade-in slide-in-from-bottom-8 duration-500 relative z-10">
+            <div class="sticky top-4 z-30 flex flex-wrap items-center justify-between gap-3 mb-6 no-print bg-white/95 backdrop-blur-md p-3 rounded-xl shadow-lg border border-slate-200/60 ring-1 ring-slate-900/5">
+              <span class="text-xs font-semibold text-slate-600 px-2 flex items-center gap-2 w-full md:w-auto" id="status-indicator"></span>
+              <div class="flex gap-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0 touch-pan-x">
+                <button onclick="handleCopy()" class="flex-1 flex-shrink-0 flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white text-slate-700 rounded-lg shadow-sm hover:bg-slate-50 text-sm font-medium transition border border-slate-300 hover:border-slate-400 whitespace-nowrap active:bg-slate-100">
+                  <i data-lucide="copy" class="w-4 h-4"></i> Salin
+                </button>
+                <button onclick="handleDownload()" class="flex-1 flex-shrink-0 flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white text-slate-700 rounded-lg shadow-sm hover:bg-slate-50 text-sm font-medium transition border border-slate-300 hover:border-slate-400 whitespace-nowrap active:bg-slate-100">
+                  <i data-lucide="download" class="w-4 h-4"></i> .txt
+                </button>
+                <button onclick="handlePrint()" class="flex-1 flex-shrink-0 flex items-center justify-center gap-1.5 px-4 py-2.5 bg-teal-600 text-white rounded-lg shadow-md hover:bg-teal-700 text-sm font-medium transition shadow-teal-200 whitespace-nowrap active:bg-teal-800">
+                  <i data-lucide="printer" class="w-4 h-4"></i> Cetak / PDF
+                </button>
+              </div>
+            </div>
+
+            <div id="rph-paper-view" class="bg-white mx-auto shadow-2xl print-container p-5 md:p-[20mm] min-h-[50vh] md:min-h-[297mm] w-full max-w-[210mm] border border-gray-100 rounded-lg mb-10">
+              <div id="rph-content-text" class="text-black font-sans leading-relaxed text-sm">
+                <div class="border-b-2 border-black pb-4 mb-6 text-center">
+                  <h1 class="text-lg md:text-xl font-bold uppercase tracking-wider">Rancangan Pengajaran Harian</h1>
+                  <p class="font-semibold text-xs md:text-sm mt-1"><span id="out-title">MATEMATIK TAHUN 3</span> (KSSR SEMAKAN)</p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-6 text-xs md:text-sm">
+                  <div><span class="font-bold inline-block w-24 md:w-32">Mata Pelajaran:</span> Matematik</div>
+                  <div><span class="font-bold inline-block w-24 md:w-32">Tarikh / Hari:</span> <span id="out-tarikh"></span></div>
+                  <div><span class="font-bold inline-block w-24 md:w-32">Masa:</span> <span id="out-masa"></span></div>
+                </div>
+                <div class="space-y-3 mb-6 text-xs md:text-sm">
+                  <div class="flex flex-col sm:flex-row sm:gap-2"><span class="font-bold w-40 flex-shrink-0">Bidang:</span><span id="out-tema"></span></div>
+                  <div class="flex flex-col sm:flex-row sm:gap-2"><span class="font-bold w-40 flex-shrink-0">Tajuk:</span><span id="out-unit"></span></div>
+                  <div class="flex flex-col sm:flex-row sm:gap-2 items-start"><span class="font-bold w-40 flex-shrink-0">Standard Kandungan:</span><div id="out-sk" class="flex-1"></div></div>
+                  <div class="flex flex-col sm:flex-row sm:gap-2 items-start">
+                    <span class="font-bold w-40 flex-shrink-0">Standard Pembelajaran:</span>
+                    <div id="out-sp" class="flex-1"></div>
+                  </div>
+                </div>
+                <hr class="border-black mb-4"/>
+                <div class="mb-6">
+                  <h3 class="font-bold underline mb-2 text-sm md:text-base">OBJEKTIF PEMBELAJARAN</h3>
+                  <ul id="out-objektif" class="list-decimal pl-5 space-y-2"></ul>
+                </div>
+                <div class="mb-6">
+                  <h3 class="font-bold underline mb-2 text-sm md:text-base">KRITERIA KEJAYAAN</h3>
+                  <ul id="out-kriteria" class="list-disc pl-5 space-y-2"></ul>
+                </div>
+                <hr class="border-black mb-4"/>
+                <div class="mb-6">
+                  <h3 class="font-bold underline mb-3 text-sm md:text-base">AKTIVITI PdPc</h3>
+                  <div class="mb-4">
+                    <span class="font-bold block mb-1 text-teal-800">Set Induksi:</span>
+                    <div id="out-induksi"></div>
+                  </div>
+                  <div class="mb-4">
+                    <span class="font-bold block mb-1 text-teal-800">Langkah 1:</span>
+                    <div id="out-langkah1"></div>
+                  </div>
+                  <div id="container-langkah2-normal" class="mb-4">
+                    <span class="font-bold block mb-1 text-teal-800">Langkah 2 (PAK21: <span id="out-pak21-name"></span>):</span>
+                    <div id="out-langkah2"></div>
+                  </div>
+                  <div id="container-langkah2-terbeza" class="mb-4 hidden">
+                    <span class="font-bold block mb-2 text-teal-800">Langkah 2 (Pembelajaran Terbeza):</span>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                        <div class="border border-slate-300 p-2 rounded bg-slate-50"><strong class="block text-teal-700 mb-1 border-b pb-1">Pemulihan</strong><div id="out-pemulihan"></div></div>
+                        <div class="border border-slate-300 p-2 rounded bg-slate-50"><strong class="block text-teal-700 mb-1 border-b pb-1">Pengukuhan</strong><div id="out-pengukuhan"></div></div>
+                        <div class="border border-slate-300 p-2 rounded bg-slate-50"><strong class="block text-teal-700 mb-1 border-b pb-1">Pengayaan</strong><div id="out-pengayaan"></div></div>
+                    </div>
+                  </div>
+                  <div class="mb-4">
+                    <span class="font-bold block mb-1 text-teal-800">Langkah 3:</span>
+                    <div id="out-langkah3"></div>
+                  </div>
+                   <div class="mb-4">
+                    <span class="font-bold block mb-1 text-teal-800">Penutup:</span>
+                    <div id="out-penutup"></div>
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs border-t border-black pt-4 mb-4">
+                  <div><span class="font-bold block mb-1 uppercase">BBM:</span><p id="out-bbm"></p></div>
+                  <div><span class="font-bold block mb-1 uppercase">EMK:</span><p id="out-emk"></p></div>
+                  <div><span class="font-bold block mb-1 uppercase">Nilai:</span><p id="out-nilai"></p></div>
+                  <div><span class="font-bold block mb-1 uppercase">KBAT:</span><p id="out-kbat"></p></div>
+                  <div><span class="font-bold block mb-1 uppercase">PBD:</span><p id="out-pbd"></p></div>
+                </div>
+                <div class="border border-black p-4 mt-6 break-inside-avoid">
+                  <h3 class="font-bold mb-4 text-sm md:text-base">REFLEKSI:</h3>
+                  <div class="space-y-3 text-xs md:text-sm">
+                    <p>___ / ___ murid mencapai objektif.</p>
+                    <p>___ / ___ murid memerlukan bimbingan tambahan.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <p class="text-center text-slate-400 text-xs md:text-sm mt-8 mb-4 no-print pb-24">© 2024 Penjana RPH Digital - Powered by Hermes AI</p>
+        </div>
+    </main>
+
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl p-6 max-w-sm w-full">
+            <h3 class="text-lg font-bold mb-2">Tetapkan Semula?</h3>
+            <div class="flex justify-end gap-3 mt-6">
+              <button onclick="closeModal()" class="px-4 py-2 text-slate-700 bg-slate-100 rounded-xl">Batal</button>
+              <button onclick="resetForm()" class="px-4 py-2 text-white bg-teal-600 rounded-xl">Ya, Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DATA SILIBUS MATEMATIK TAHUN 3 (KSSR SEMAKAN)
+        const syllabusDataTahun3 = [
+            {
+                theme: "NOMBOR DAN OPERASI",
+                units: [
+                    { code: "1.0", title: "NOMBOR BULAT HINGGA 10 000", sks: [
+                        { code: "1.1", title: "Nilai nombor", sps: [{ code: "1.1.1", title: "Menamakan nombor hingga 10 000" }, { code: "1.1.2", title: "Menentukan nilai nombor hingga 10 000" }] },
+                        { code: "1.2", title: "Menulis nombor", sps: [{ code: "1.2.1", title: "Menulis nombor dalam angka dan perkataan" }] },
+                        { code: "1.3", title: "Rangkaian nombor", sps: [{ code: "1.3.1", title: "Membilang satu-satu hingga sepuluh-sepuluh, seratus-seratus dan seribu-seribu" }, { code: "1.3.2", title: "Melengkapkan sebarang rangkaian nombor" }] },
+                        { code: "1.4", title: "Nilai tempat", sps: [{ code: "1.4.1", title: "Menyatakan nilai tempat dan nilai digit" }, { code: "1.4.2", title: "Mencerakin sebarang nombor" }] },
+                        { code: "1.5", title: "Menganggar", sps: [{ code: "1.5.1", title: "Memberi anggaran kuantiti yang munasabah" }] },
+                        { code: "1.6", title: "Membundarkan nombor", sps: [{ code: "1.6.1", title: "Membundarkan nombor bulat hingga ribu terdekat" }] },
+                        { code: "1.7", title: "Pola nombor", sps: [{ code: "1.7.1", title: "Mengenal pasti pola bagi siri nombor" }, { code: "1.7.2", title: "Melengkapkan pelbagai pola nombor" }] },
+                        { code: "1.8", title: "Penyelesaian masalah", sps: [{ code: "1.8.1", title: "Menyelesaikan masalah melibatkan nombor bulat hingga 10 000" }] }
+                    ]},
+                    { code: "2.0", title: "OPERASI ASAS", sks: [
+                        { code: "2.1", title: "Tambah dalam lingkungan 10 000", sps: [{ code: "2.1.1", title: "Menyelesaikan ayat matematik tambah melibatkan dua nombor" }, { code: "2.1.2", title: "Menyelesaikan ayat matematik tambah melibatkan tiga nombor" }] },
+                        { code: "2.2", title: "Tolak dalam lingkungan 10 000", sps: [{ code: "2.2.1", title: "Menyelesaikan ayat matematik tolak melibatkan dua nombor" }, { code: "2.2.2", title: "Menyelesaikan ayat matematik tolak melibatkan dua nombor dari satu nombor" }] },
+                        { code: "2.3", title: "Darab dalam lingkungan 10 000", sps: [{ code: "2.3.1", title: "Menyelesaikan ayat matematik darab bagi sebarang nombor hingga empat digit dengan nombor satu digit, 10, 100 dan 1000" }] },
+                        { code: "2.4", title: "Bahagi dalam lingkungan 10 000", sps: [{ code: "2.4.1", title: "Menyelesaikan ayat matematik bahagi bagi sebarang nombor dalam lingkungan 10 000 dengan nombor satu digit, 10, 100 dan 1000" }] },
+                        { code: "2.5", title: "Operasi bergabung tambah dan tolak", sps: [{ code: "2.5.1", title: "Menyelesaikan ayat matematik operasi bergabung tambah dan tolak" }] },
+                        { code: "2.6", title: "Penggunaan anu", sps: [{ code: "2.6.1", title: "Mengenal pasti anu yang melibatkan operasi asas" }, { code: "2.6.2", title: "Mewakilkan situasi harian melibatkan operasi asas dan satu anu" }] },
+                        { code: "2.7", title: "Penyelesaian masalah", sps: [{ code: "2.7.1", title: "Mereka cerita berdasarkan ayat matematik melibatkan dua nombor" }, { code: "2.7.2", title: "Mereka cerita berdasarkan ayat matematik melibatkan operasi bergabung" }, { code: "2.7.3", title: "Menyelesaikan masalah operasi asas dan operasi bergabung" }] }
+                    ]},
+                    { code: "3.0", title: "PECAHAN, PERPULUHAN DAN PERATUS", sks: [
+                        { code: "3.1", title: "Pecahan", sps: [{ code: "3.1.1", title: "Mengenal pasti pecahan wajar" }, { code: "3.1.2", title: "Menyatakan pecahan setara" }, { code: "3.1.3", title: "Menukar pecahan wajar kepada bentuk termudah" }, { code: "3.1.4", title: "Menyatakan pecahan perseratus" }, { code: "3.1.5", title: "Menambah dua pecahan wajar" }, { code: "3.1.6", title: "Menolak dua pecahan wajar" }, { code: "3.1.7", title: "Mengenal pasti pecahan tak wajar dan nombor bercampur" }] },
+                        { code: "3.2", title: "Perpuluhan", sps: [{ code: "3.2.1", title: "Menyatakan sifar perpuluhan sifar satu hingga sifar perpuluhan sembilan sembilan" }, { code: "3.2.2", title: "Mewakilkan perpuluhan dengan petak seratus" }, { code: "3.2.3", title: "Membanding nilai dua perpuluhan" }, { code: "3.2.4", title: "Menambah dua perpuluhan" }, { code: "3.2.5", title: "Menolak dua perpuluhan" }] },
+                        { code: "3.3", title: "Peratus", sps: [{ code: "3.3.1", title: "Menama dan menyebut peratus" }, { code: "3.3.2", title: "Mengenal simbol peratus" }, { code: "3.3.3", title: "Mewakilkan peratus dalam petak seratus" }, { code: "3.3.4", title: "Menulis satu peratus hingga seratus peratus" }] },
+                        { code: "3.4", title: "Perkaitan pecahan, perpuluhan & peratus", sps: [{ code: "3.4.1", title: "Mewakilkan pecahan perseratus dengan perpuluhan" }, { code: "3.4.2", title: "Mewakilkan pecahan perseratus dengan peratus" }, { code: "3.4.3", title: "Mewakilkan peratus dengan perpuluhan" }] },
+                        { code: "3.5", title: "Penyelesaian masalah", sps: [{ code: "3.5.1", title: "Mereka cerita berdasarkan ayat matematik" }, { code: "3.5.2", title: "Menyelesaikan masalah pecahan, perpuluhan dan peratus" }] }
+                    ]},
+                    { code: "4.0", title: "WANG", sks: [
+                        { code: "4.1", title: "Tambah wang", sps: [{ code: "4.1.1", title: "Menyelesaikan ayat matematik tambah melibatkan dua nilai wang" }, { code: "4.1.2", title: "Menyelesaikan ayat matematik tambah melibatkan tiga nilai wang" }] },
+                        { code: "4.2", title: "Tolak wang", sps: [{ code: "4.2.1", title: "Menyelesaikan ayat matematik tolak melibatkan dua nilai wang" }, { code: "4.2.2", title: "Menyelesaikan ayat matematik tolak melibatkan dua nilai wang dari satu nilai wang" }] },
+                        { code: "4.3", title: "Operasi bergabung tambah dan tolak wang", sps: [{ code: "4.3.1", title: "Menyelesaikan ayat matematik operasi bergabung tambah dan tolak wang" }] },
+                        { code: "4.4", title: "Darab wang", sps: [{ code: "4.4.1", title: "Menyelesaikan ayat matematik darab melibatkan nilai wang" }] },
+                        { code: "4.5", title: "Bahagi wang", sps: [{ code: "4.5.1", title: "Menyelesaikan ayat matematik bahagi melibatkan nilai wang" }] },
+                        { code: "4.6", title: "Mata wang asing", sps: [{ code: "4.6.1", title: "Mengenal mata wang negara ASEAN" }, { code: "4.6.2", title: "Menyatakan nilai wang RM1 dengan nilai mata wang semasa" }] },
+                        { code: "4.7", title: "Simpanan dan pelaburan", sps: [{ code: "4.7.1", title: "Menjelaskan keperluan dan kehendak" }, { code: "4.7.2", title: "Menjelaskan keperluan menyimpan dan melabur" }] },
+                        { code: "4.8", title: "Penyelesaian masalah", sps: [{ code: "4.8.1", title: "Mereka cerita berdasarkan ayat matematik" }, { code: "4.8.2", title: "Menyelesaikan masalah wang dalam situasi harian" }] }
+                    ]}
+                ]
+            },
+            {
+                theme: "SUKATAN DAN GEOMETRI",
+                units: [
+                    { code: "5.0", title: "MASA DAN WAKTU", sks: [
+                        { code: "5.1", title: "Waktu dalam jam dan minit", sps: [{ code: "5.1.1", title: "Membaca dan mendapatkan maklumat daripada jadual waktu" }, { code: "5.1.2", title: "Membaca dan merekod waktu" }] },
+                        { code: "5.2", title: "Perkaitan dalam masa", sps: [{ code: "5.2.1", title: "Menyatakan perkaitan minggu dengan hari, tahun dengan bulan, dan minit dengan saat" }, { code: "5.2.2", title: "Menukar unit masa" }] },
+                        { code: "5.3", title: "Kalendar", sps: [{ code: "5.3.1", title: "Membaca dan mendapatkan maklumat daripada kalendar Masihi" }] },
+                        { code: "5.4", title: "Tambah masa", sps: [{ code: "5.4.1", title: "Menyelesaikan ayat matematik tambah hingga tiga nilai masa" }] },
+                        { code: "5.5", title: "Tolak masa", sps: [{ code: "5.5.1", title: "Menyelesaikan ayat matematik tolak hingga tiga nilai masa" }] },
+                        { code: "5.6", title: "Operasi bergabung tambah dan tolak masa", sps: [{ code: "5.6.1", title: "Menyelesaikan ayat matematik operasi bergabung tambah dan tolak nilai masa" }] },
+                        { code: "5.7", title: "Darab masa", sps: [{ code: "5.7.1", title: "Menyelesaikan ayat matematik darab melibatkan masa" }] },
+                        { code: "5.8", title: "Bahagi masa", sps: [{ code: "5.8.1", title: "Menyelesaikan ayat matematik bahagi melibatkan masa" }] },
+                        { code: "5.9", title: "Penyelesaian masalah", sps: [{ code: "5.9.1", title: "Mereka cerita berdasarkan ayat matematik operasi asas melibatkan masa" }, { code: "5.9.2", title: "Menyelesaikan masalah berkaitan masa dan waktu" }] }
+                    ]},
+                    { code: "6.0", title: "UKURAN DAN SUKATAN", sks: [
+                        { code: "6.1", title: "Panjang", sps: [{ code: "6.1.1", title: "Menukar unit ukuran panjang melibatkan meter dan sentimeter" }, { code: "6.1.2", title: "Menyelesaikan ayat matematik tambah hingga tiga ukuran panjang" }, { code: "6.1.3", title: "Menyelesaikan ayat matematik tolak ukuran panjang" }, { code: "6.1.4", title: "Menyelesaikan ayat matematik darab melibatkan ukuran panjang" }, { code: "6.1.5", title: "Menyelesaikan ayat matematik bahagi melibatkan ukuran panjang" }] },
+                        { code: "6.2", title: "Jisim", sps: [{ code: "6.2.1", title: "Menukar unit ukuran jisim melibatkan kilogram dan gram" }, { code: "6.2.2", title: "Menyelesaikan ayat matematik tambah hingga tiga ukuran jisim" }, { code: "6.2.3", title: "Menyelesaikan ayat matematik tolak ukuran jisim" }, { code: "6.2.4", title: "Menyelesaikan ayat matematik darab melibatkan ukuran jisim" }, { code: "6.2.5", title: "Menyelesaikan ayat matematik bahagi melibatkan ukuran jisim" }] },
+                        { code: "6.3", title: "Isi padu cecair", sps: [{ code: "6.3.1", title: "Menukar unit isi padu cecair melibatkan liter dan mililiter" }, { code: "6.3.2", title: "Menyelesaikan ayat matematik tambah hingga tiga isi padu cecair" }, { code: "6.3.3", title: "Menyelesaikan ayat matematik tolak isi padu cecair" }, { code: "6.3.4", title: "Menyelesaikan ayat matematik darab melibatkan isi padu cecair" }, { code: "6.3.5", title: "Menyelesaikan ayat matematik bahagi melibatkan isi padu cecair" }] },
+                        { code: "6.4", title: "Penyelesaian masalah", sps: [{ code: "6.4.1", title: "Mereka cerita berdasarkan ayat matematik melibatkan ukuran dan sukatan" }, { code: "6.4.2", title: "Menyelesaikan masalah berkaitan ukuran dan sukatan" }] }
+                    ]},
+                    { code: "7.0", title: "RUANG", sks: [
+                        { code: "7.1", title: "Prisma", sps: [{ code: "7.1.1", title: "Mengenal prisma segi empat sama, prisma segi empat tepat dan prisma segi tiga" }, { code: "7.1.2", title: "Mencirikan prisma dan melabelkan prisma" }] },
+                        { code: "7.2", title: "Prisma dan bukan prisma", sps: [{ code: "7.2.1", title: "Membandingkan prisma dan bukan prisma" }] },
+                        { code: "7.3", title: "Poligon sekata", sps: [{ code: "7.3.1", title: "Mengenal pasti bentuk poligon sekata" }, { code: "7.3.2", title: "Menghasilkan corak berasaskan bentuk poligon sekata" }] },
+                        { code: "7.4", title: "Paksi simetri", sps: [{ code: "7.4.1", title: "Mengenal pasti dan melukis paksi simetri" }] },
+                        { code: "7.5", title: "Penyelesaian masalah", sps: [{ code: "7.5.1", title: "Menyelesaikan masalah melibatkan prisma dan paksi simetri" }] }
+                    ]}
+                ]
+            },
+            {
+                theme: "PERKAITAN DAN ALGEBRA",
+                units: [
+                    { code: "8.0", title: "KOORDINAT", sks: [
+                        { code: "8.1", title: "Koordinat pada sukuan pertama", sps: [
+                            { code: "8.1.1", title: "Mengenal pasti kedudukan objek berdasarkan titik rujukan" },
+                            { code: "8.1.2", title: "Menamakan objek berdasarkan kedudukan pada paksi" },
+                            { code: "8.1.3", title: "Menentukan kedudukan objek pada paksi" }
+                        ]},
+                        { code: "8.2", title: "Penyelesaian masalah", sps: [
+                            { code: "8.2.1", title: "Menyelesaikan masalah melibatkan koordinat" }
+                        ]}
+                    ]}
+                ]
+            },
+            {
+                theme: "STATISTIK DAN KEBARANGKALIAN",
+                units: [
+                    { code: "9.0", title: "PENGURUSAN DATA", sks: [
+                        { code: "9.1", title: "Mengumpul, mengelas dan menyusun data", sps: [
+                            { code: "9.1.1", title: "Mengumpul, mengelas dan menyusun data berdasarkan situasi harian" }
+                        ]},
+                        { code: "9.2", title: "Carta pai", sps: [
+                            { code: "9.2.1", title: "Membaca dan mendapatkan maklumat dari carta pai" }
+                        ]},
+                        { code: "9.3", title: "Perkaitan piktograf, carta palang & carta pai", sps: [
+                            { code: "9.3.1", title: "Membuat perkaitan antara piktograf, carta palang dan carta pai" }
+                        ]},
+                        { code: "9.4", title: "Penyelesaian masalah", sps: [
+                            { code: "9.4.1", title: "Menyelesaikan masalah melibatkan pengurusan data" }
+                        ]}
+                    ]}
+                ]
+            }
+        ];
+
+        let selectedSP = [];
+        let selectedSK = [];
+        let activeSyllabus = syllabusDataTahun3;
+
+        window.onload = function() { lucide.createIcons(); populateTheme(); };
+
+        function handleTahunChange() {
+            selectedSP = []; selectedSK = [];
+            renderSPTags(); renderSKTags(); updateButtonState();
+            document.getElementById('unit').innerHTML = '<option value="">-- Pilih Tajuk --</option>';
+            document.getElementById('sk').innerHTML = '<option value="">-- Tambah SK --</option>';
+            document.getElementById('sp-select').innerHTML = '<option value="">-- Tambah SP --</option>';
+            populateTheme();
+        }
+
+        function populateTheme() {
+            const temaSelect = document.getElementById('tema');
+            temaSelect.innerHTML = '<option value="">-- Pilih Bidang --</option>';
+            activeSyllabus.forEach(t => {
+                const opt = document.createElement('option');
+                opt.value = t.theme; opt.textContent = t.theme;
+                temaSelect.appendChild(opt);
+            });
+        }
+
+        function handleTemaChange() {
+            const tema = document.getElementById('tema').value;
+            const unitSelect = document.getElementById('unit');
+            unitSelect.innerHTML = '<option value="">-- Pilih Tajuk --</option>';
+            unitSelect.disabled = !tema;
+            selectedSK = []; selectedSP = []; renderSKTags(); renderSPTags(); updateSPOptions();
+            if (tema) {
+                activeSyllabus.find(t => t.theme === tema).units.forEach(u => {
+                    const opt = document.createElement('option');
+                    opt.value = u.code + " " + u.title; opt.textContent = u.code + " " + u.title;
+                    unitSelect.appendChild(opt);
+                });
+            }
+        }
+
+        function handleUnitChange() {
+            const tema = document.getElementById('tema').value;
+            const unitVal = document.getElementById('unit').value;
+            const skSelect = document.getElementById('sk');
+            skSelect.innerHTML = '<option value="">-- Tambah SK --</option>';
+            skSelect.disabled = !unitVal;
+            selectedSK = []; selectedSP = []; renderSKTags(); renderSPTags(); updateSPOptions();
+            if (unitVal) {
+                activeSyllabus.find(t => t.theme === tema).units.find(u => u.code + " " + u.title === unitVal).sks.forEach(s => {
+                    const opt = document.createElement('option');
+                    opt.value = s.code + " " + s.title; opt.textContent = s.code + " " + s.title;
+                    skSelect.appendChild(opt);
+                });
+            }
+        }
+
+        function handleAddSK() {
+            const select = document.getElementById('sk');
+            const val = select.value;
+            if (val && !selectedSK.includes(val)) {
+                selectedSK.push(val); renderSKTags(); updateSPOptions();
+            }
+            select.value = "";
+        }
+
+        function removeSK(val) {
+            selectedSK = selectedSK.filter(s => s !== val);
+            renderSKTags(); updateSPOptions(); filterSelectedSPs();
+        }
+
+        function renderSKTags() {
+             const container = document.getElementById('sk-tags-container');
+             container.innerHTML = selectedSK.length === 0 ? '<p class="text-xs text-slate-400 italic">Tiada SK dipilih.</p>' : '';
+             selectedSK.forEach(sk => {
+                const tag = document.createElement('div');
+                tag.className = 'flex items-center gap-2 bg-teal-100 text-teal-800 px-3 py-1 rounded-full text-sm font-medium border border-teal-200';
+                tag.innerHTML = `<span>${sk}</span><button onclick="removeSK('${sk}')" class="bg-white rounded-full p-0.5"><i data-lucide="x" class="w-3 h-3"></i></button>`;
+                container.appendChild(tag);
+             });
+             lucide.createIcons();
+        }
+
+        function updateSPOptions() {
+            const tema = document.getElementById('tema').value;
+            const unitVal = document.getElementById('unit').value;
+            const spSelect = document.getElementById('sp-select');
+            spSelect.innerHTML = '<option value="">-- Tambah SP --</option>';
+            if (selectedSK.length > 0) {
+                spSelect.disabled = false;
+                const unitData = activeSyllabus.find(t => t.theme === tema).units.find(u => u.code + " " + u.title === unitVal);
+                selectedSK.forEach(skVal => {
+                    unitData.sks.find(s => s.code + " " + s.title === skVal).sps.forEach(sp => {
+                        const opt = document.createElement('option');
+                        opt.value = sp.code + " " + sp.title; opt.textContent = sp.code + " " + sp.title;
+                        spSelect.appendChild(opt);
+                    });
+                });
+            } else { spSelect.disabled = true; }
+        }
+
+        function filterSelectedSPs() {
+             const spSelect = document.getElementById('sp-select');
+             const availableSPs = Array.from(spSelect.options).map(o => o.value);
+             selectedSP = selectedSP.filter(sp => availableSPs.includes(sp));
+             renderSPTags(); updateButtonState();
+        }
+
+        function handleAddSP() {
+            const select = document.getElementById('sp-select');
+            if (select.value && !selectedSP.includes(select.value)) {
+                selectedSP.push(select.value); renderSPTags(); updateButtonState();
+            }
+            select.value = "";
+        }
+
+        function removeSP(val) { selectedSP = selectedSP.filter(s => s !== val); renderSPTags(); updateButtonState(); }
+
+        function renderSPTags() {
+            const container = document.getElementById('sp-tags-container');
+            container.innerHTML = selectedSP.length === 0 ? '<p class="text-xs text-slate-400 italic">Tiada SP dipilih.</p>' : '';
+            selectedSP.forEach(sp => {
+                const tag = document.createElement('div');
+                tag.className = 'flex items-center gap-2 bg-teal-100 text-teal-800 px-3 py-1 rounded-full text-sm font-medium border border-teal-200';
+                tag.innerHTML = `<span>${sp}</span><button onclick="removeSP('${sp}')" class="bg-white rounded-full p-0.5"><i data-lucide="x" class="w-3 h-3"></i></button>`;
+                container.appendChild(tag);
+            });
+            lucide.createIcons();
+        }
+
+        function updateButtonState() {
+            const btn = document.getElementById('generate-btn');
+            btn.disabled = selectedSP.length === 0;
+            
+            const baseClasses = "mt-8 w-full py-4 px-6 rounded-2xl font-extrabold text-lg tracking-wider uppercase transition-all duration-300 flex items-center justify-center gap-3 group overflow-hidden relative ";
+            
+            if (btn.disabled) {
+                btn.className = baseClasses + "bg-slate-200 text-slate-400 cursor-not-allowed border border-slate-300 shadow-inner";
+            } else {
+                btn.className = baseClasses + "text-white bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-400 hover:to-emerald-400 shadow-[0_8px_30px_rgb(20,184,166,0.4)] hover:shadow-[0_15px_40px_rgb(16,185,129,0.6)] transform hover:-translate-y-1 active:translate-y-0 active:scale-95 cursor-pointer border border-teal-400/50";
+            }
+        }
+
+        async function generateRPH() {
+            const btn = document.getElementById('generate-btn');
+            const errorDiv = document.getElementById('error-msg');
+            const resultSec = document.getElementById('result-section');
+            const statusIndicator = document.getElementById('status-indicator');
+            const mode = document.getElementById('modeRPH').value;
+            
+            btn.innerHTML = '<span class="animate-spin inline-block w-6 h-6 border-4 border-white/30 border-t-white rounded-full relative z-10"></span> <span class="relative z-10">Menjana RPH...</span>';
+            btn.disabled = true; 
+            btn.classList.add('opacity-90', 'cursor-wait', 'scale-[0.98]');
+            errorDiv.classList.add('hidden');
+
+            const formData = {
+                tema: document.getElementById('tema').value,
+                unit: document.getElementById('unit').value,
+                sk: selectedSK.join(', '),
+                sp: selectedSP.join(', '),
+                extra: document.getElementById('ciriTambahan').value
+            };
+
+            let instructionText = "";
+            if (mode === 'terperinci') {
+                instructionText = `
+MODE TERPERINCI / PEMBELAJARAN TERBEZA:
+- Kekalkan tepat 2 objektif; objektif kedua boleh lebih mencabar.
+- Langkah 2 mesti menyediakan 3 aktiviti ringkas dan berbeza: Pemulihan, Pengukuhan, Pengayaan.
+- Jangan isi "langkah2" dalam mode ini.
+`;
+            } else {
+                instructionText = `
+MODE NORMAL:
+- Langkah 2 ialah satu aktiviti PAK21 untuk semua murid.
+- "pemulihan", "pengukuhan" dan "pengayaan" hendaklah [].
+`;
+            }
+
+            const prompt = `
+Anda ialah "Cikgu Matematik Pakar" dan penulis RPH Matematik Tahun 3 KSSR Semakan.
+
+DATA RPH:
+Masa: ${document.getElementById('masa').value}
+Bidang: ${formData.tema}
+Tajuk: ${formData.unit}
+SK: ${formData.sk}
+SP: ${formData.sp}
+Nota guru: ${formData.extra || "Tiada"}
+
+ARAHAN WAJIB:
+- Bina RPH hanya berdasarkan SK dan SP yang diberi. Jangan menambah SP baharu.
+- Tepat 2 objektif sahaja; kedua-duanya mesti measurable dan selari dengan SP.
+- Tepat 2 kriteria kejayaan sahaja; boleh diperhatikan/diukur dan sepadan dengan objektif.
+- Aktiviti mesti sesuai dengan murid Tahun 3 dan mengandungi tindakan guru serta tugasan murid yang jelas.
+- Untuk Matematik, utamakan latihan, representasi, pengiraan, penaakulan atau penyelesaian masalah yang benar-benar berkaitan dengan SP.
+- Sertakan KBAT yang spesifik kepada aktiviti, bukan hanya nama aras.
+- PBD mesti menyatakan kaedah pentaksiran yang boleh dilaksanakan semasa PdPc.
+- PAK21 mesti benar-benar digunakan dalam Langkah 2.
+- BBM, EMK dan Nilai mestilah relevan.
+- Jangan masukkan masa dalam teks aktiviti; masa telah ditetapkan oleh sistem.
+- Setiap bahagian aktiviti gunakan 1-3 ayat/bullet ringkas sahaja.
+- Untuk 30 minit, fokus kepada kemahiran utama sahaja. Untuk 60 minit, jangan terlalu padat.
+
+${instructionText}
+
+FORMAT:
+Pulangkan JSON sah sahaja. Tiada markdown, tiada penerangan tambahan.
+
+{
+  "objektif": ["...", "..."],
+  "kriteria": ["...", "..."],
+  "induksi": ["..."],
+  "langkah1": ["...", "..."],
+  "langkah2": ["...", "..."],
+  "pemulihan": ["..."],
+  "pengukuhan": ["..."],
+  "pengayaan": ["..."],
+  "langkah3": ["...", "..."],
+  "penutup": ["..."],
+  "pak21": "...",
+  "kbat": "...",
+  "bbm": "...",
+  "emk": "...",
+  "nilai": "...",
+  "pbd": "..."
+}
+            `;
+
+            try {
+                let rphData = null;
+
+                let apiSuccess = false;
+
+                // Panggil Hermes API Server.
+                let lastErrorMsg = "";
+
+                for (let retry = 0; retry <= MAX_RETRIES_PER_KEY; retry++) {
+                    try {
+                        const response = await fetch(HERMES_API_URL, {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json",
+                                "Authorization": `Bearer ${HERMES_API_KEY}`
+                            },
+                            body: JSON.stringify({
+                                model: HERMES_MODEL,
+                                messages: [
+                                    { role: "user", content: prompt }
+                                ],
+                                temperature: 0.2,
+                                max_tokens: 1800
+                            })
+                        });
+
+                        if (!response.ok) {
+                            let errMsg = `Ralat Hermes API (${response.status})`;
+                            try {
+                                const errJson = await response.json();
+                                errMsg = errJson.error?.message || errMsg;
+                            } catch (_) {}
+
+                            if (response.status === 429 && retry < MAX_RETRIES_PER_KEY) {
+                                await new Promise(resolve => setTimeout(resolve, 1500));
+                                continue;
+                            }
+
+                            throw new Error(errMsg);
+                        }
+
+                        const json = await response.json();
+                        const rawText = json.choices?.[0]?.message?.content;
+
+                        if (!rawText) {
+                            throw new Error("Respons Hermes kosong atau tidak sah.");
+                        }
+
+                        let cleanText = rawText.trim()
+                            .replace(/^```(?:json)?\s*/i, "")
+                            .replace(/\s*```$/i, "")
+                            .trim();
+
+                        try {
+                            rphData = JSON.parse(cleanText);
+                        } catch (parseErr) {
+                            const jsonStart = cleanText.indexOf("{");
+                            const jsonEnd = cleanText.lastIndexOf("}");
+
+                            if (jsonStart !== -1 && jsonEnd > jsonStart) {
+                                rphData = JSON.parse(cleanText.slice(jsonStart, jsonEnd + 1));
+                            } else {
+                                throw new Error("AI gagal memformat RPH.");
+                            }
+                        }
+
+                        apiSuccess = true;
+                        break;
+
+                    } catch (err) {
+                        lastErrorMsg = err.message;
+
+                        if (retry < MAX_RETRIES_PER_KEY &&
+                            /429|quota|rate.?limit|resource.?exhausted/i.test(err.message)) {
+                            await new Promise(resolve => setTimeout(resolve, 1500));
+                            continue;
+                        }
+
+                        if (/Failed to fetch|NetworkError/i.test(err.message)) {
+                            throw new Error("Hermes API tidak dapat dicapai. Pastikan Hermes API Server sedang berjalan.");
+                        }
+
+                        throw err;
+                    }
+                }
+
+                if (!apiSuccess) {
+                    throw new Error(lastErrorMsg || "Hermes API gagal.");
+                }
+
+                // --- PAKSA POTONG DATA JIKA LEBIH DARI 2 (SISTEM FAILSAFE) ---
+                if (rphData.objektif && rphData.objektif.length > 2) {
+                    rphData.objektif = rphData.objektif.slice(0, 2);
+                }
+                if (rphData.kriteria && rphData.kriteria.length > 2) {
+                    rphData.kriteria = rphData.kriteria.slice(0, 2);
+                }
+                
+                rphData.mode = mode; 
+                renderRPH(rphData);
+                statusIndicator.innerHTML = '<i data-lucide="wifi" class="w-4 h-4 text-green-600"></i> Dijana oleh Hermes AI';
+                resultSec.classList.remove('hidden');
+                resultSec.scrollIntoView({ behavior: 'smooth' });
+
+            } catch (err) {
+                console.warn("Mencetuskan Mod Pintar Luar Talian (Fallback) kerana ralat:", err.message);
+                
+                let userFriendlyError = err.message;
+                if (userFriendlyError.toLowerCase().includes("quota exceeded") || userFriendlyError.includes("429")) {
+                    userFriendlyError = "Sistem AI sedang sibuk (Semua Kunci API capai limit)";
+                } else if (userFriendlyError.toLowerCase().includes("api key not valid")) {
+                    userFriendlyError = "Kunci API tidak sah";
+                }
+
+                document.getElementById('error-text').innerText = userFriendlyError + ". Bertukar ke Mod Pintar Luar Talian.";
+                errorDiv.classList.remove('hidden');
+                statusIndicator.innerHTML = '<i data-lucide="wifi-off" class="w-4 h-4 text-orange-600"></i> Mod Luar Talian (Smart Fallback)';
+
+                const fallbackData = generateFallback(selectedSP, mode);
+                fallbackData.mode = mode;
+                renderRPH(fallbackData);
+                resultSec.classList.remove('hidden');
+                resultSec.scrollIntoView({ behavior: 'smooth' });
+            } finally {
+                btn.innerHTML = '<i data-lucide="brain-circuit" class="w-6 h-6 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3 relative z-10"></i> <span class="relative z-10">Hasilkan RPH</span>';
+                updateButtonState(); // Mengembalikan butang kepada keadaan asalnya
+                lucide.createIcons();
+            }
+        }
+
+        function generateFallback(spArray, mode) {
+            const spString = spArray.join(" ").toLowerCase();
+            let data = { 
+                pak21: "Think-Pair-Share", 
+                emk: "Nilai Murni", 
+                nilai: "Tekun",
+                // MEMASTIKAN TEPAT 2 SAHAJA
+                objektif: ["Memahami konsep matematik berdasarkan topik yang dipelajari.", "Menyelesaikan masalah matematik yang berkaitan dengan betul."],
+                kriteria: ["Murid dapat menjawab sekurang-kurangnya 3 soalan dengan tepat.", "Murid berjaya melengkapkan lembaran kerja yang diberi."],
+                induksi: ["Sesi soal jawab berkaitan pengetahuan sedia ada murid."],
+                langkah1: ["Penerangan konsep oleh guru menggunakan alat bantu mengajar."],
+                langkah3: ["Sesi perbincangan dan semakan jawapan secara kelas."],
+                penutup: ["Guru dan murid membuat rumusan isi pelajaran hari ini."]
+            };
+
+            // LOGIC PENGESANAN TOPIK MATEMATIK (FALLBACK)
+            if (spString.includes("tambah") || spString.includes("tolak") || spString.includes("darab") || spString.includes("bahagi") || spString.includes("operasi")) {
+                data.bbm = "Kad nombor, pembilang (counters), papan putih mini";
+                data.langkah1 = ["Guru menunjukkan teknik pengiraan bentuk lazim di papan tulis.", "Penerangan konsep pengumpulan semula."];
+                data.langkah2 = ["Aktiviti 'Rally Robin': Murid bergilir-gilir menjawab soalan bersama pasangan.", "Menyemak jawapan rakan."];
+                data.pak21 = "Rally Robin";
+                data.nilai = "Jujur, Teliti";
+            } 
+            else if (spString.includes("pecahan") || spString.includes("perpuluhan") || spString.includes("peratus")) {
+                data.bbm = "Lipatan kertas, carta pecahan, petak seratus";
+                data.langkah1 = ["Guru mendemonstrasikan konsep menggunakan bahan lipatan kertas.", "Penerangan konsep asas pecahan/perpuluhan."];
+                data.langkah2 = ["Aktiviti kumpulan melorek rajah mengikut nilai yang diberi.", "Sesi pembentangan ringkas."];
+                data.pak21 = "Gallery Walk";
+            }
+            else if (spString.includes("wang") || spString.includes("duit")) {
+                data.bbm = "Duit mainan, katalog barang, tanda harga";
+                data.langkah1 = ["Penerangan cara menulis dan mengira nilai wang.", "Contoh penyelesaian urusan jual beli."];
+                data.langkah2 = ["Simulasi jual beli di dalam kelas.", "Murid memegang peranan sebagai penjual dan pembeli."];
+                data.pak21 = "Role Play";
+                data.emk = "Keusahawanan";
+            }
+            else if (spString.includes("masa") || spString.includes("waktu") || spString.includes("jam")) {
+                data.bbm = "Muka jam kadbod, kalendar, jadual waktu";
+                data.langkah1 = ["Guru menerangkan cara membaca jam/kalendar.", "Penerangan pertukaran unit masa."];
+                data.langkah2 = ["Aktiviti memadankan masa digital dan analog.", "Perlumbaan kumpulan melaraskan jarum jam."];
+                data.pak21 = "Games";
+            }
+            else if (spString.includes("panjang") || spString.includes("jisim") || spString.includes("isi padu")) {
+                data.bbm = "Pembaris, pita ukur, penimbang, silinder penyukat";
+                data.langkah1 = ["Tunjuk cara mengambil bacaan ukuran yang betul.", "Penerangan unit sukatan piawai."];
+                data.langkah2 = ["Aktiviti stesen mengukur objek sebenar di dalam kelas.", "Merekod bacaan dalam kumpulan."];
+                data.pak21 = "Stesen";
+            }
+            else if (spString.includes("bentuk") || spString.includes("prisma") || spString.includes("ruang") || spString.includes("simetri")) {
+                data.bbm = "Model bentuk 3D, kad imbasan bentuk, cermin";
+                data.langkah1 = ["Penerangan ciri-ciri geometri (bucu, sisi, permukaan).", "Mengenal pasti bentuk di sekeliling."];
+                data.langkah2 = ["Aktiviti membina bentuk menggunakan straw atau plastisin.", "Melabelkan ciri-ciri pada model."];
+                data.pak21 = "Hands-on";
+            }
+             else if (spString.includes("koordinat") || spString.includes("data") || spString.includes("carta")) {
+                data.bbm = "Carta pai, graf palang, kertas grid";
+                data.langkah1 = ["Penerangan cara membaca paksi mengufuk dan mencancang.", "Cara menterjemah maklumat dari carta."];
+                data.langkah2 = ["Projek mini mengumpul data mudah dari rakan sekelas.", "Membina jadual kekerapan."];
+                data.pak21 = "Project Based Learning";
+            }
+            else {
+                data.bbm = "Buku teks, buku aktiviti, papan tulis";
+                data.langkah2 = ["Aktiviti perbincangan secara berpasangan.", "Menyelesaikan tugasan yang diberikan."];
+            }
+
+            if (mode === 'terperinci') {
+                data.objektif = [
+                    "Aras Sederhana: Menguasai fakta asas dan menyelesaikan kiraan dengan bimbingan.",
+                    "Aras Tinggi: Menyelesaikan masalah matematik secara berdikari dengan tepat."
+                ];
+                data.pemulihan = ["Latih tubi asas dengan bimbingan rapi daripada guru menggunakan bahan maujud."];
+                data.pengukuhan = ["Latihan berfokus dalam buku aktiviti secara berpasangan."];
+                data.pengayaan = ["Menjawab soalan bercorak KBAT atau aktiviti penyelesaian masalah lanjutan."];
+            }
+
+            return data;
+        }
+
+        function renderRPH(data) {
+            const d = new Date();
+            const days = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
+            
+            document.getElementById('out-masa').innerText = document.getElementById('masa').value;
+            document.getElementById('out-tarikh').innerText = d.getDate() + '/' + (d.getMonth()+1) + '/' + d.getFullYear() + ' (' + days[d.getDay()] + ')';
+            
+            document.getElementById('out-tema').innerText = document.getElementById('tema').value;
+            document.getElementById('out-unit').innerText = document.getElementById('unit').value;
+            document.getElementById('out-sk').innerHTML = selectedSK.map(s => `<div class="mb-1">${s}</div>`).join('');
+            document.getElementById('out-sp').innerHTML = selectedSP.map(s => `<div class="mb-1">${s}</div>`).join('');
+
+            renderList('out-objektif', data.objektif);
+            renderList('out-kriteria', data.kriteria);
+            renderActivity('out-induksi', data.induksi);
+            renderActivity('out-langkah1', data.langkah1);
+            renderActivity('out-langkah3', data.langkah3);
+            renderActivity('out-penutup', data.penutup);
+            
+            const containerNormal = document.getElementById('container-langkah2-normal');
+            const containerTerbeza = document.getElementById('container-langkah2-terbeza');
+
+            if (data.mode === 'terperinci' && (data.pemulihan || data.pengukuhan || data.pengayaan)) {
+                containerNormal.classList.add('hidden');
+                containerTerbeza.classList.remove('hidden');
+                renderActivity('out-pemulihan', data.pemulihan || ["Tiada data."]);
+                renderActivity('out-pengukuhan', data.pengukuhan || ["Tiada data."]);
+                renderActivity('out-pengayaan', data.pengayaan || ["Tiada data."]);
+            } else {
+                containerNormal.classList.remove('hidden');
+                containerTerbeza.classList.add('hidden');
+                renderActivity('out-langkah2', data.langkah2);
+            }
+            
+            document.getElementById('out-pak21-name').innerText = data.pak21 || "Aktiviti";
+            document.getElementById('out-bbm').innerText = data.bbm || "-";
+            document.getElementById('out-emk').innerText = data.emk || "-";
+            document.getElementById('out-nilai').innerText = data.nilai || "-";
+            document.getElementById('out-kbat').innerText = data.kbat || "-";
+            document.getElementById('out-pbd').innerText = data.pbd || "-";
+        }
+
+        function renderList(id, items) {
+            document.getElementById(id).innerHTML = items.map(i => `<li>${i}</li>`).join('');
+        }
+
+        function renderActivity(id, content) {
+            const container = document.getElementById(id);
+            if (!content) return;
+            if (Array.isArray(content)) container.innerHTML = `<ol class="list-decimal pl-5 space-y-1">${content.map(i => `<li>${i}</li>`).join('')}</ol>`;
+            else container.innerHTML = `<p class="text-justify pl-4 border-l-4 border-teal-100">${content}</p>`;
+        }
+
+        function confirmReset() { document.getElementById('confirm-modal').classList.remove('hidden'); }
+        function closeModal() { document.getElementById('confirm-modal').classList.add('hidden'); }
+        function resetForm() {
+            document.getElementById('tema').value = ""; handleTemaChange();
+            document.getElementById('masa').value = "60 Minit";
+            document.getElementById('result-section').classList.add('hidden'); closeModal();
+        }
+        
+        function handleCopy() { 
+             const range = document.createRange();
+             const selection = window.getSelection();
+             const element = document.getElementById('rph-content-text');
+             
+             const textArea = document.createElement("textarea");
+             textArea.value = element.innerText;
+             document.body.appendChild(textArea);
+             textArea.select();
+             try {
+                document.execCommand('copy');
+                alert("Teks RPH berjaya disalin!");
+             } catch (err) {
+                console.error('Copy failed', err);
+                alert("Gagal menyalin. Sila pilih teks dan salin secara manual.");
+             }
+             document.body.removeChild(textArea);
+        }
+
+        function handleDownload() {
+            const text = document.getElementById('rph-content-text').innerText;
+            const blob = new Blob([text], {type: 'text/plain'});
+            const anchor = document.createElement('a');
+            anchor.href = URL.createObjectURL(blob);
+            anchor.download = 'RPH-Matematik-Tahun3.txt';
+            anchor.click();
+        }
+
+        function handlePrint() {
+            const content = document.getElementById('rph-content-text').innerHTML;
+            const printWindow = window.open('', '_blank');
+            
+            if (printWindow) {
+                printWindow.document.write(`
+                    <html>
+                    <head>
+                        <title>Cetak RPH Matematik</title>
+                        <script src="https://cdn.tailwindcss.com"><\/script>
+                        <style>
+                            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap');
+                            body { font-family: 'Inter', sans-serif; padding: 40px; }
+                            @media print {
+                                body { -webkit-print-color-adjust: exact; }
+                            }
+                        </style>
+                    
+<style id="glassy-ui">
+@media screen {
+  body{
+    background:
+      radial-gradient(circle at 8% 12%,rgba(244,114,182,.14),transparent 25%),
+      radial-gradient(circle at 92% 10%,rgba(96,165,250,.14),transparent 25%),
+      linear-gradient(135deg,#f8fafc 0%,#f1f5f9 52%,#f8fafc 100%) !important;
+  }
+
+  header{
+    border-radius:0 0 24px 24px !important;
+    box-shadow:0 14px 35px rgba(15,23,42,.15) !important;
+    border-bottom:1px solid rgba(255,255,255,.28) !important;
+  }
+
+  main > section,
+  #input-section,
+  #result-section{
+    background:rgba(255,255,255,.68) !important;
+    border:1px solid rgba(255,255,255,.86) !important;
+    box-shadow:
+      0 18px 45px rgba(15,23,42,.09),
+      inset 0 1px 0 rgba(255,255,255,.95) !important;
+    backdrop-filter:blur(20px) saturate(125%) !important;
+    -webkit-backdrop-filter:blur(20px) saturate(125%) !important;
+  }
+
+  input,select,textarea{
+    background:rgba(255,255,255,.68) !important;
+    border-color:rgba(148,163,184,.35) !important;
+    box-shadow:inset 0 1px 2px rgba(15,23,42,.025),0 1px 0 rgba(255,255,255,.75) !important;
+    backdrop-filter:blur(8px);
+  }
+  input:focus,select:focus,textarea:focus{
+    background:rgba(255,255,255,.88) !important;
+    box-shadow:0 0 0 3px rgba(59,130,246,.10),0 8px 18px rgba(15,23,42,.06) !important;
+  }
+
+  button{
+    transition:transform .18s ease,box-shadow .18s ease,filter .18s ease !important;
+  }
+  button:hover{
+    transform:translateY(-1px);
+    filter:saturate(1.05);
+  }
+
+  #generate-btn{
+    box-shadow:0 10px 25px rgba(15,23,42,.13),inset 0 1px 0 rgba(255,255,255,.25) !important;
+  }
+
+  .area{opacity:.45}
+}
+
+@media (max-width:640px){
+  header{border-radius:0 0 18px 18px !important}
+  main > section,#input-section,#result-section{
+    border-radius:20px !important;
+    box-shadow:0 12px 28px rgba(15,23,42,.08),inset 0 1px 0 rgba(255,255,255,.9) !important;
+  }
+}
+</style>
+
+</head>
+                    <body>
+                        ${content}
+                        <script>
+                            setTimeout(() => {
+                                window.print();
+                                window.close();
+                            }, 500);
+                        <\/script>
+                    </body>
+                    </html>
+                `);
+                printWindow.document.close();
+            } else {
+                alert("Sila benarkan 'Pop-ups' untuk laman web ini bagi cetakan yang lebih kemas. Mencuba cetakan biasa...");
+                window.focus();
+                window.print();
+            }
+        }
+    </script>
+</body>
+</html>
