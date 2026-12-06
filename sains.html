@@ -1433,103 +1433,200 @@
         }
 
         function handlePrint() {
-            const content = document.getElementById('rph-content-text').innerHTML;
+            const esc = (value) => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+            const html = (id) => document.getElementById(id)?.innerHTML || '';
+            const text = (id) => document.getElementById(id)?.innerText || '';
+            const mode = text('out-mode-display') || 'STANDARD';
+            const title = text('out-title') || 'SAINS TAHUN 3';
+            const tarikh = text('out-tarikh');
+            const kelas = text('out-kelas');
+            const masa = text('out-masa');
+            const tema = text('out-tema');
+            const unit = text('out-unit');
+            const sk = html('out-sk');
+            const sp = html('out-sp');
+            const objektif = html('out-objektif');
+            const kriteria = html('out-kriteria');
+            const induksi = html('out-induksi');
+            const langkah1 = html('out-langkah1');
+            const langkah2 = html('out-langkah2');
+            const langkah3 = html('out-langkah3');
+            const penutup = html('out-penutup');
+            const pak21 = text('out-pak21-name');
+            const bbm = text('out-bbm');
+            const emk = text('out-emk');
+            const nilai = text('out-nilai');
+            const kbat = text('out-kbat');
+            const pbd = text('out-pbd');
+            const terbeza = document.getElementById('container-langkah2-terbeza');
+            const isTerbeza = terbeza && !terbeza.classList.contains('hidden');
+            const pemulihan = html('out-pemulihan');
+            const pengukuhan = html('out-pengukuhan');
+            const pengayaan = html('out-pengayaan');
+
+            // KPS is derived only from the selected SP text; no new AI content is generated.
+            const spText = document.getElementById('out-sp')?.innerText || '';
+            const kpsMap = [
+                ['memerhati', 'Memerhati'],
+                ['mengelas', 'Mengelas'],
+                ['mengukur dan menggunakan nombor', 'Mengukur dan menggunakan nombor'],
+                ['membuat inferens', 'Membuat inferens'],
+                ['meramal', 'Meramal'],
+                ['berkomunikasi', 'Berkomunikasi'],
+                ['menggunakan perhubungan ruang dan masa', 'Menggunakan perhubungan ruang dan masa'],
+                ['mentafsir data', 'Mentafsir data'],
+                ['mendefinisi secara operasi', 'Mendefinisi secara operasi'],
+                ['mengawal pemboleh ubah', 'Mengawal pemboleh ubah'],
+                ['membuat hipotesis', 'Membuat hipotesis'],
+                ['mengeksperimen', 'Mengeksperimen']
+            ];
+            const kps = kpsMap.filter(([needle]) => spText.toLowerCase().includes(needle)).map(([,label]) => label);
+            const kpsHtml = kps.length ? kps.map(v => `<span class="check-item">☑ ${esc(v)}</span>`).join('') : '<span class="muted">—</span>';
+
+            const activityBlock = (label, body) => `
+                <div class="activity-block">
+                    <div class="activity-title">${label}</div>
+                    <div class="activity-body">${body || '<span class="muted">—</span>'}</div>
+                </div>`;
+
+            const page1 = `
+                <section class="page page-1">
+                    <div class="header">
+                        <div class="header-title">RANCANGAN PENGAJARAN HARIAN</div>
+                        <div class="header-subtitle">${esc(title)} (KSSR SEMAKAN)</div>
+                    </div>
+
+                    <table class="info-table">
+                        <tr><th>Tarikh / Hari</th><td>${esc(tarikh)}</td><th>Kelas</th><td>${esc(kelas)}</td></tr>
+                        <tr><th>Masa</th><td>${esc(masa)}</td><th>Mod</th><td>${esc(mode)}</td></tr>
+                        <tr><th>Tema</th><td colspan="3">${esc(tema)}</td></tr>
+                        <tr><th>Tajuk / Unit</th><td colspan="3">${esc(unit)}</td></tr>
+                    </table>
+
+                    <div class="section-title">STANDARD KANDUNGAN</div>
+                    <div class="boxed">${sk || '<span class="muted">—</span>'}</div>
+
+                    <div class="section-title">STANDARD PEMBELAJARAN</div>
+                    <div class="boxed">${sp || '<span class="muted">—</span>'}</div>
+
+                    <div class="section-title">OBJEKTIF PEMBELAJARAN</div>
+                    <div class="boxed"><div class="intro">Pada akhir pengajaran dan pembelajaran, murid akan dapat:</div>${objektif}</div>
+
+                    <div class="section-title">KRITERIA KEJAYAAN</div>
+                    <div class="boxed">${kriteria || '<span class="muted">—</span>'}</div>
+
+                    <div class="section-title main-activity">AKTIVITI PEMBELAJARAN &amp; PEMUDAHCARAAN (PdPc)</div>
+                    ${activityBlock('Set Induksi', induksi)}
+                    ${activityBlock('Langkah 1', langkah1)}
+                    ${isTerbeza ? `
+                        <div class="activity-block">
+                            <div class="activity-title">Langkah 2 — Pengajaran Terbeza</div>
+                            <div class="three-col">
+                                <div><strong>Pemulihan</strong>${pemulihan || '<span class="muted">—</span>'}</div>
+                                <div><strong>Pengukuhan</strong>${pengukuhan || '<span class="muted">—</span>'}</div>
+                                <div><strong>Pengayaan</strong>${pengayaan || '<span class="muted">—</span>'}</div>
+                            </div>
+                        </div>` : activityBlock(`Langkah 2 (PAK21: ${esc(pak21 || '—')})`, langkah2)}
+                    ${activityBlock('Langkah 3', langkah3)}
+                    ${activityBlock('Penutup', penutup)}
+                </section>`;
+
+            const page2 = `
+                <section class="page page-2">
+                    <div class="header compact">
+                        <div class="header-title">RPH ${esc(title)}</div>
+                        <div class="header-subtitle">ELEMEN PERANCANGAN PdPc</div>
+                    </div>
+
+                    <div class="grid-2">
+                        <div class="field"><div class="field-label">BAHAN BANTU MENGAJAR (BBM)</div><div>${esc(bbm) || '<span class="muted">—</span>'}</div></div>
+                        <div class="field"><div class="field-label">ELEMEN MERENTAS KURIKULUM (EMK)</div><div>${esc(emk) || '<span class="muted">—</span>'}</div></div>
+                        <div class="field"><div class="field-label">NILAI MURNI</div><div>${esc(nilai) || '<span class="muted">—</span>'}</div></div>
+                        <div class="field"><div class="field-label">PENTAKSIRAN BILIK DARJAH (PBD)</div><div>${esc(pbd) || '<span class="muted">—</span>'}</div></div>
+                        <div class="field"><div class="field-label">KBAT</div><div>${esc(kbat) || '<span class="muted">—</span>'}</div></div>
+                        <div class="field"><div class="field-label">KEMAHIRAN PROSES SAINS (KPS)</div><div class="checks">${kpsHtml}</div></div>
+                    </div>
+
+                    <div class="section-title">PAK21</div>
+                    <div class="boxed"><strong>Strategi:</strong> ${esc(pak21 || '—')}</div>
+
+                    <div class="section-title">TAHAP PENGUASAAN (PBD)</div>
+                    <div class="tp-box">
+                        <span>☐ TP1</span><span>☐ TP2</span><span>☐ TP3</span><span>☐ TP4</span><span>☐ TP5</span><span>☐ TP6</span>
+                    </div>
+
+                    <div class="section-title">CATATAN</div>
+                    <div class="blank-box large"></div>
+
+                    <div class="section-title">REFLEKSI / CATATAN IMPAK</div>
+                    <div class="reflection-box">
+                        <div>___ / ___ murid mencapai objektif pembelajaran dan diberi latihan pengayaan.</div>
+                        <div>___ / ___ murid belum menguasai objektif pembelajaran dan diberi bimbingan pemulihan.</div>
+                        <div class="mt">Catatan Penangguhan (Jika ada):</div>
+                        <div class="line"></div><div class="line"></div>
+                    </div>
+
+                    <div class="signature-grid">
+                        <div><div class="signature-line"></div><strong>Disediakan oleh</strong></div>
+                        <div><div class="signature-line"></div><strong>Disemak oleh</strong></div>
+                        <div><div class="signature-line"></div><strong>Disahkan oleh</strong></div>
+                    </div>
+                </section>`;
+
             const printWindow = window.open('', '_blank');
-            
-            if (printWindow) {
-                printWindow.document.write(`
-                    <html>
-                    <head>
-                        <title>Cetak RPH</title>
-                        <script src="https://cdn.tailwindcss.com"><\/script>
-                        <style>
-                            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap');
-                            body { font-family: 'Inter', sans-serif; padding: 40px; }
-                            @media print {
-                                body { -webkit-print-color-adjust: exact; }
-                            }
-                        </style>
-                    
-<style id="glassy-ui">
-@media screen {
-  body{
-    background:
-      radial-gradient(circle at 8% 12%,rgba(244,114,182,.14),transparent 25%),
-      radial-gradient(circle at 92% 10%,rgba(96,165,250,.14),transparent 25%),
-      linear-gradient(135deg,#f8fafc 0%,#f1f5f9 52%,#f8fafc 100%) !important;
-  }
-
-  header{
-    border-radius:0 0 24px 24px !important;
-    box-shadow:0 14px 35px rgba(15,23,42,.15) !important;
-    border-bottom:1px solid rgba(255,255,255,.28) !important;
-  }
-
-  main > section,
-  #input-section,
-  #result-section{
-    background:rgba(255,255,255,.68) !important;
-    border:1px solid rgba(255,255,255,.86) !important;
-    box-shadow:
-      0 18px 45px rgba(15,23,42,.09),
-      inset 0 1px 0 rgba(255,255,255,.95) !important;
-    backdrop-filter:blur(20px) saturate(125%) !important;
-    -webkit-backdrop-filter:blur(20px) saturate(125%) !important;
-  }
-
-  input,select,textarea{
-    background:rgba(255,255,255,.68) !important;
-    border-color:rgba(148,163,184,.35) !important;
-    box-shadow:inset 0 1px 2px rgba(15,23,42,.025),0 1px 0 rgba(255,255,255,.75) !important;
-    backdrop-filter:blur(8px);
-  }
-  input:focus,select:focus,textarea:focus{
-    background:rgba(255,255,255,.88) !important;
-    box-shadow:0 0 0 3px rgba(59,130,246,.10),0 8px 18px rgba(15,23,42,.06) !important;
-  }
-
-  button{
-    transition:transform .18s ease,box-shadow .18s ease,filter .18s ease !important;
-  }
-  button:hover{
-    transform:translateY(-1px);
-    filter:saturate(1.05);
-  }
-
-  #generate-btn{
-    box-shadow:0 10px 25px rgba(15,23,42,.13),inset 0 1px 0 rgba(255,255,255,.25) !important;
-  }
-
-  .area{opacity:.45}
-}
-
-@media (max-width:640px){
-  header{border-radius:0 0 18px 18px !important}
-  main > section,#input-section,#result-section{
-    border-radius:20px !important;
-    box-shadow:0 12px 28px rgba(15,23,42,.08),inset 0 1px 0 rgba(255,255,255,.9) !important;
-  }
-}
-</style>
-
-</head>
-                    <body>
-                        ${content}
-                        <script>
-                            setTimeout(() => {
-                                window.print();
-                                window.close();
-                            }, 500);
-                        <\/script>
-                    </body>
-                    </html>
-                `);
-                printWindow.document.close();
-            } else {
-                alert("Sila benarkan 'Pop-ups' untuk laman web ini bagi cetakan yang lebih kemas. Mencuba cetakan biasa...");
-                window.focus();
-                window.print();
+            if (!printWindow) {
+                alert("Sila benarkan 'Pop-ups' untuk laman web ini bagi cetakan yang lebih kemas.");
+                return;
             }
+
+            printWindow.document.write(`<!doctype html><html lang="ms"><head><meta charset="utf-8"><title>RPH ${esc(title)}</title>
+<style>
+@page { size: A4 portrait; margin: 10mm; }
+* { box-sizing: border-box; }
+html,body { margin:0; padding:0; background:#fff; color:#111; font-family: Arial, Helvetica, sans-serif; font-size:10.5px; line-height:1.35; }
+body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width:190mm; min-height:277mm; margin:0 auto; position:relative; overflow:hidden; }
+.page + .page { page-break-before:always; }
+.header { text-align:center; border:1.5px solid #111; padding:7px 8px; margin-bottom:8px; }
+.header.compact { padding:6px 8px; }
+.header-title { font-size:15px; font-weight:700; letter-spacing:.4px; }
+.header-subtitle { font-size:11px; font-weight:700; margin-top:2px; }
+.info-table { width:100%; border-collapse:collapse; margin-bottom:7px; }
+.info-table th,.info-table td { border:1px solid #222; padding:5px 6px; vertical-align:top; }
+.info-table th { width:17%; background:#f3f4f6; text-align:left; font-weight:700; }
+.info-table td { width:33%; }
+.section-title { font-weight:700; font-size:10.5px; border:1px solid #222; background:#e5e7eb; padding:4px 6px; margin-top:6px; page-break-after:avoid; }
+.main-activity { margin-top:8px; text-align:center; background:#d1d5db; }
+.boxed { border:1px solid #222; padding:5px 7px; margin-bottom:3px; }
+.boxed > div, .boxed p { margin:0 0 3px 0; }
+.intro { margin-bottom:3px !important; }
+.activity-block { border:1px solid #222; border-top:0; padding:5px 7px; page-break-inside:avoid; }
+.activity-title { font-weight:700; margin-bottom:3px; }
+.activity-body { padding-left:5px; }
+.activity-body p { margin:0 0 3px 0; }
+.activity-body ul,.activity-body ol { margin:2px 0 3px 18px; padding:0; }
+.activity-body li { margin-bottom:2px; }
+.three-col { display:grid; grid-template-columns:1fr 1fr 1fr; gap:5px; }
+.three-col > div { border:1px solid #bbb; padding:4px; min-height:42px; }
+.three-col strong { display:block; margin-bottom:3px; }
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.field { border:1px solid #222; padding:5px 6px; min-height:42px; }
+.field-label { font-weight:700; font-size:9px; margin-bottom:3px; }
+.checks { display:flex; flex-wrap:wrap; gap:3px 8px; }
+.check-item { display:inline-block; }
+.tp-box { border:1px solid #222; padding:7px; display:flex; justify-content:space-around; font-weight:700; }
+.blank-box.large { height:38mm; border:1px solid #222; }
+.reflection-box { border:1px solid #222; padding:8px; min-height:47mm; }
+.reflection-box > div { margin-bottom:6px; }
+.reflection-box .mt { margin-top:10px; }
+.line { border-bottom:1px solid #555; height:13px; }
+.signature-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-top:18mm; text-align:center; }
+.signature-line { border-bottom:1px solid #222; height:14mm; margin-bottom:4px; }
+.muted { color:#666; }
+@media screen { body { padding:12px; background:#eee; } .page { background:#fff; box-shadow:0 0 8px rgba(0,0,0,.18); margin-bottom:15px; padding:0; } }
+@media print { .page { box-shadow:none; margin:0; } }
+</style></head><body>${page1}${page2}<script>setTimeout(()=>{window.print();window.close();},350);<\/script></body></html>`);
+            printWindow.document.close();
         }
     </script>
 <script>
