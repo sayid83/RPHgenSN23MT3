@@ -1435,19 +1435,18 @@
         function handlePrint() {
             const esc = (value) => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
             const html = (id) => document.getElementById(id)?.innerHTML || '';
+            const text = (id) => document.getElementById(id)?.innerText || '';
+
             const numberedListHtml = (id) => {
                 const source = document.getElementById(id);
                 if (!source) return '';
-                const clone = source.cloneNode(true);
-                // PDF renderer: force both Objektif and Kriteria Kejayaan to use numbering.
-                if (clone.tagName === 'UL') {
-                    const ol = document.createElement('ol');
-                    ol.innerHTML = clone.innerHTML;
-                    return ol.outerHTML;
+                const items = Array.from(source.querySelectorAll('li'));
+                if (items.length) {
+                    return `<ol>${items.map(li => `<li>${li.innerHTML}</li>`).join('')}</ol>`;
                 }
-                return clone.innerHTML || '';
+                return source.innerHTML || '';
             };
-            const text = (id) => document.getElementById(id)?.innerText || '';
+
             const mode = text('out-mode-display') || 'STANDARD';
             const title = text('out-title') || 'SAINS TAHUN 3';
             const tarikh = text('out-tarikh');
@@ -1476,7 +1475,7 @@
             const pengukuhan = html('out-pengukuhan');
             const pengayaan = html('out-pengayaan');
 
-            // KPS is derived only from the selected SP text; no new AI content is generated.
+            // KPS derived only from selected SP text. No new AI content is generated.
             const spText = document.getElementById('out-sp')?.innerText || '';
             const kpsMap = [
                 ['memerhati', 'Memerhati'],
@@ -1492,8 +1491,14 @@
                 ['membuat hipotesis', 'Membuat hipotesis'],
                 ['mengeksperimen', 'Mengeksperimen']
             ];
-            const kps = kpsMap.filter(([needle]) => spText.toLowerCase().includes(needle)).map(([,label]) => label);
+            const kps = kpsMap.filter(([needle]) => spText.toLowerCase().includes(needle)).map(([, label]) => label);
             const kpsHtml = kps.length ? kps.map(v => `<span class="check-item">☑ ${esc(v)}</span>`).join('') : '<span class="muted">—</span>';
+
+            const field = (label, body, cls='') => `
+                <div class="field ${cls}">
+                    <div class="field-label">${label}</div>
+                    <div class="field-body">${body || '<span class="muted">—</span>'}</div>
+                </div>`;
 
             const activityBlock = (label, body) => `
                 <div class="activity-block">
@@ -1501,13 +1506,19 @@
                     <div class="activity-body">${body || '<span class="muted">—</span>'}</div>
                 </div>`;
 
-            const page1 = `
-                <section class="page page-1">
-                    <div class="header">
-                        <div class="header-title">RANCANGAN PENGAJARAN HARIAN</div>
-                        <div class="header-subtitle">${esc(title)} (KSSR SEMAKAN)</div>
-                    </div>
+            const pageHeader = (label, pageNo) => `
+                <div class="header">
+                    <div class="header-title">RANCANGAN PENGAJARAN HARIAN</div>
+                    <div class="header-subtitle">${esc(title)} (KSSR SEMAKAN)</div>
+                    <div class="header-section">${label}</div>
+                </div>`;
 
+            const pageFooter = (pageNo) => `<div class="page-footer">RPH Sains Tahun 3 &nbsp;•&nbsp; Muka surat ${pageNo}</div>`;
+
+            // PAGE 1 — Maklumat, SK/SP, Objektif dan Kriteria
+            const page1 = `
+                <section class="page">
+                    ${pageHeader('MAKLUMAT & OBJEKTIF PEMBELAJARAN', 1)}
                     <table class="info-table">
                         <tr><th>Tarikh / Hari</th><td>${esc(tarikh)}</td><th>Kelas</th><td>${esc(kelas)}</td></tr>
                         <tr><th>Masa</th><td>${esc(masa)}</td><th>Mod</th><td>${esc(mode)}</td></tr>
@@ -1522,41 +1533,53 @@
                     <div class="boxed">${sp || '<span class="muted">—</span>'}</div>
 
                     <div class="section-title">OBJEKTIF PEMBELAJARAN</div>
-                    <div class="boxed"><div class="intro">Pada akhir pengajaran dan pembelajaran, murid akan dapat:</div>${objektif}</div>
-
-                    <div class="section-title">KRITERIA KEJAYAAN</div>
-                    <div class="boxed">${kriteria || '<span class="muted">—</span>'}</div>
-
-                    <div class="section-title main-activity">AKTIVITI PEMBELAJARAN &amp; PEMUDAHCARAAN (PdPc)</div>
-                    ${activityBlock('Set Induksi', induksi)}
-                    ${activityBlock('Langkah 1', langkah1)}
-                    ${isTerbeza ? `
-                        <div class="activity-block">
-                            <div class="activity-title">Langkah 2 — Pengajaran Terbeza</div>
-                            <div class="three-col">
-                                <div><strong>Pemulihan</strong>${pemulihan || '<span class="muted">—</span>'}</div>
-                                <div><strong>Pengukuhan</strong>${pengukuhan || '<span class="muted">—</span>'}</div>
-                                <div><strong>Pengayaan</strong>${pengayaan || '<span class="muted">—</span>'}</div>
-                            </div>
-                        </div>` : activityBlock(`Langkah 2 (PAK21: ${esc(pak21 || '—')})`, langkah2)}
-                    ${activityBlock('Langkah 3', langkah3)}
-                    ${activityBlock('Penutup', penutup)}
-                </section>`;
-
-            const page2 = `
-                <section class="page page-2">
-                    <div class="header compact">
-                        <div class="header-title">RPH ${esc(title)}</div>
-                        <div class="header-subtitle">ELEMEN PERANCANGAN PdPc</div>
+                    <div class="boxed objective-box">
+                        <div class="intro">Pada akhir pengajaran dan pembelajaran, murid akan dapat:</div>
+                        ${objektif || '<span class="muted">—</span>'}
                     </div>
 
+                    <div class="section-title">KRITERIA KEJAYAAN</div>
+                    <div class="boxed objective-box">${kriteria || '<span class="muted">—</span>'}</div>
+                    ${pageFooter(1)}
+                </section>`;
+
+            // PAGE 2 — Aktiviti PdPc
+            const page2 = `
+                <section class="page">
+                    ${pageHeader('AKTIVITI PEMBELAJARAN & PEMUDAHCARAAN (PdPc)', 2)}
+                    <div class="activity-wrap">
+                        ${activityBlock('Set Induksi', induksi)}
+                        ${activityBlock('Langkah 1', langkah1)}
+                        ${isTerbeza ? `
+                            <div class="activity-block">
+                                <div class="activity-title">Langkah 2 — Pengajaran Terbeza</div>
+                                <div class="three-col">
+                                    <div><strong>Pemulihan</strong>${pemulihan || '<span class="muted">—</span>'}</div>
+                                    <div><strong>Pengukuhan</strong>${pengukuhan || '<span class="muted">—</span>'}</div>
+                                    <div><strong>Pengayaan</strong>${pengayaan || '<span class="muted">—</span>'}</div>
+                                </div>
+                            </div>` : activityBlock(`Langkah 2 (PAK21: ${esc(pak21 || '—')})`, langkah2)}
+                        ${activityBlock('Langkah 3', langkah3)}
+                        ${activityBlock('Penutup', penutup)}
+                    </div>
+                    ${pageFooter(2)}
+                </section>`;
+
+            // PAGE 3 — Elemen PdPc dan Pentaksiran
+            const page3 = `
+                <section class="page">
+                    ${pageHeader('ELEMEN PERANCANGAN & PENTAKSIRAN', 3)}
                     <div class="grid-2">
-                        <div class="field"><div class="field-label">BAHAN BANTU MENGAJAR (BBM)</div><div>${esc(bbm) || '<span class="muted">—</span>'}</div></div>
-                        <div class="field"><div class="field-label">ELEMEN MERENTAS KURIKULUM (EMK)</div><div>${esc(emk) || '<span class="muted">—</span>'}</div></div>
-                        <div class="field"><div class="field-label">NILAI MURNI</div><div>${esc(nilai) || '<span class="muted">—</span>'}</div></div>
-                        <div class="field"><div class="field-label">PENTAKSIRAN BILIK DARJAH (PBD)</div><div>${esc(pbd) || '<span class="muted">—</span>'}</div></div>
-                        <div class="field"><div class="field-label">KBAT</div><div>${esc(kbat) || '<span class="muted">—</span>'}</div></div>
-                        <div class="field"><div class="field-label">KEMAHIRAN PROSES SAINS (KPS)</div><div class="checks">${kpsHtml}</div></div>
+                        ${field('BAHAN BANTU MENGAJAR (BBM)', esc(bbm))}
+                        ${field('ELEMEN MERENTAS KURIKULUM (EMK)', esc(emk))}
+                        ${field('NILAI MURNI', esc(nilai))}
+                        ${field('PENTAKSIRAN BILIK DARJAH (PBD)', esc(pbd))}
+                        ${field('KBAT', esc(kbat))}
+                        ${field('KEMAHIRAN PROSES SAINS (KPS)', `<div class="checks">${kpsHtml}</div>`)}
+                        ${field('KEMAHIRAN MANIPULATIF', '<span class="muted">—</span>')}
+                        ${field('KAEDAH PdPc', '<span class="muted">—</span>')}
+                        ${field('ALAT BERFIKIR', '<span class="muted">—</span>')}
+                        ${field('ARAS PEMIKIRAN', esc(kbat))}
                     </div>
 
                     <div class="section-title">PAK21</div>
@@ -1566,16 +1589,24 @@
                     <div class="tp-box">
                         <span>☐ TP1</span><span>☐ TP2</span><span>☐ TP3</span><span>☐ TP4</span><span>☐ TP5</span><span>☐ TP6</span>
                     </div>
+                    ${pageFooter(3)}
+                </section>`;
 
+            // PAGE 4 — Catatan, Refleksi dan pengesahan
+            const page4 = `
+                <section class="page">
+                    ${pageHeader('CATATAN, REFLEKSI & PENGESAHAN', 4)}
                     <div class="section-title">CATATAN</div>
-                    <div class="blank-box large"></div>
+                    <div class="blank-box catatan-box"></div>
 
                     <div class="section-title">REFLEKSI / CATATAN IMPAK</div>
                     <div class="reflection-box">
                         <div>___ / ___ murid mencapai objektif pembelajaran dan diberi latihan pengayaan.</div>
                         <div>___ / ___ murid belum menguasai objektif pembelajaran dan diberi bimbingan pemulihan.</div>
                         <div class="mt">Catatan Penangguhan (Jika ada):</div>
-                        <div class="line"></div><div class="line"></div>
+                        <div class="line"></div>
+                        <div class="line"></div>
+                        <div class="line"></div>
                     </div>
 
                     <div class="signature-grid">
@@ -1583,6 +1614,7 @@
                         <div><div class="signature-line"></div><strong>Disemak oleh</strong></div>
                         <div><div class="signature-line"></div><strong>Disahkan oleh</strong></div>
                     </div>
+                    ${pageFooter(4)}
                 </section>`;
 
             const printWindow = window.open('', '_blank');
@@ -1593,56 +1625,65 @@
 
             printWindow.document.write(`<!doctype html><html lang="ms"><head><meta charset="utf-8"><title>RPH ${esc(title)}</title>
 <style>
-@page { size: A4 portrait !important; margin: 10mm; }
-* { box-sizing: border-box; }
-html { width:210mm; background:#fff; }
-html,body { margin:0; padding:0; background:#fff; color:#111; font-family: Arial, Helvetica, sans-serif; font-size:10.5px; line-height:1.35; writing-mode:horizontal-tb; }
-body { width:190mm; margin:0 auto; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.page { width:190mm; height:277mm; min-height:277mm; margin:0 auto; position:relative; overflow:hidden; break-after:page; page-break-after:always; }
-.page + .page { break-before:page; page-break-before:always; }
+@page { size: 210mm 297mm; margin: 10mm; }
+* { box-sizing:border-box; }
+html, body { margin:0; padding:0; background:#fff; color:#111; font-family:Arial,Helvetica,sans-serif; font-size:10.5px; line-height:1.35; writing-mode:horizontal-tb; }
+body { width:190mm; margin:0 auto; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+.page { width:190mm; min-height:277mm; margin:0 auto; padding:0; position:relative; break-after:page; page-break-after:always; }
 .page:last-child { break-after:auto; page-break-after:auto; }
-.header { text-align:center; border:1.5px solid #111; padding:5px 8px; margin-bottom:6px; }
-.header.compact { padding:6px 8px; }
-.header-title { font-size:14px; font-weight:700; letter-spacing:.4px; }
+.header { text-align:center; border:1.4px solid #111; padding:5px 8px 4px; margin-bottom:7px; }
+.header-title { font-size:14px; font-weight:700; letter-spacing:.3px; }
 .header-subtitle { font-size:10px; font-weight:700; margin-top:1px; }
+.header-section { font-size:9px; font-weight:700; margin-top:4px; letter-spacing:.2px; }
 .info-table { width:100%; border-collapse:collapse; margin-bottom:7px; }
 .info-table th,.info-table td { border:1px solid #222; padding:5px 6px; vertical-align:top; }
-.info-table th { width:17%; background:#f3f4f6; text-align:left; font-weight:700; }
+.info-table th { width:17%; background:#f1f2f4; text-align:left; font-weight:700; }
 .info-table td { width:33%; }
-.section-title { font-weight:700; font-size:10px; border:1px solid #222; background:#e5e7eb; padding:3px 6px; margin-top:4px; page-break-after:avoid; }
-.main-activity { margin-top:8px; text-align:center; background:#d1d5db; }
-.boxed { border:1px solid #222; padding:5px 7px; margin-bottom:3px; }
-.boxed > div, .boxed p { margin:0 0 3px 0; }
-.boxed ol { margin:2px 0 2px 20px; padding:0; list-style-type:decimal; }
-.boxed ol li { margin:0 0 3px 0; padding-left:2px; }
-.boxed ul { margin:2px 0 2px 20px; padding:0; }
-.intro { margin-bottom:3px !important; }
-.activity-block { border:1px solid #222; border-top:0; padding:4px 7px; page-break-inside:avoid; }
+.section-title { font-weight:700; font-size:10px; border:1px solid #222; background:#e4e6e9; padding:4px 6px; margin-top:6px; page-break-after:avoid; }
+.boxed { border:1px solid #222; padding:6px 8px; margin-bottom:3px; }
+.boxed p { margin:0 0 3px; }
+.boxed ol { margin:3px 0 2px 21px; padding:0; list-style-type:decimal; }
+.boxed ol li { margin:0 0 4px; padding-left:2px; }
+.intro { margin-bottom:4px !important; }
+.objective-box ol { margin-top:4px; }
+.activity-wrap { border:1px solid #222; }
+.activity-block { padding:6px 8px; border-bottom:1px solid #222; page-break-inside:avoid; }
+.activity-block:last-child { border-bottom:0; }
 .activity-title { font-weight:700; margin-bottom:3px; }
 .activity-body { padding-left:5px; }
-.activity-body p { margin:0 0 2px 0; }
-.activity-body ul,.activity-body ol { margin:2px 0 3px 18px; padding:0; }
-.activity-body li { margin-bottom:1px; }
+.activity-body p { margin:0 0 3px; }
+.activity-body ul,.activity-body ol { margin:3px 0 3px 19px; padding:0; }
+.activity-body li { margin-bottom:2px; }
 .three-col { display:grid; grid-template-columns:1fr 1fr 1fr; gap:5px; }
-.three-col > div { border:1px solid #bbb; padding:4px; min-height:42px; }
+.three-col > div { border:1px solid #aaa; padding:5px; min-height:50px; }
 .three-col strong { display:block; margin-bottom:3px; }
 .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
-.field { border:1px solid #222; padding:5px 6px; min-height:42px; }
+.field { border:1px solid #222; padding:6px 7px; min-height:42px; }
 .field-label { font-weight:700; font-size:9px; margin-bottom:3px; }
+.field-body { min-height:16px; }
 .checks { display:flex; flex-wrap:wrap; gap:3px 8px; }
 .check-item { display:inline-block; }
-.tp-box { border:1px solid #222; padding:7px; display:flex; justify-content:space-around; font-weight:700; }
-.blank-box.large { height:38mm; border:1px solid #222; }
-.reflection-box { border:1px solid #222; padding:8px; min-height:47mm; }
-.reflection-box > div { margin-bottom:6px; }
-.reflection-box .mt { margin-top:10px; }
-.line { border-bottom:1px solid #555; height:13px; }
+.tp-box { border:1px solid #222; padding:9px 7px; display:flex; justify-content:space-around; font-weight:700; }
+.blank-box { border:1px solid #222; }
+.catatan-box { height:75mm; }
+.reflection-box { border:1px solid #222; padding:9px; min-height:62mm; }
+.reflection-box > div { margin-bottom:8px; }
+.reflection-box .mt { margin-top:12px; }
+.line { border-bottom:1px solid #555; height:14px; }
 .signature-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-top:18mm; text-align:center; }
 .signature-line { border-bottom:1px solid #222; height:14mm; margin-bottom:4px; }
+.page-footer { position:absolute; left:0; right:0; bottom:0; text-align:right; font-size:8.5px; color:#555; padding-top:3px; }
 .muted { color:#666; }
-@media screen { body { width:auto; padding:12px; background:#eee; } .page { width:190mm; height:auto; min-height:277mm; background:#fff; box-shadow:0 0 8px rgba(0,0,0,.18); margin:0 auto 15px; padding:0; } }
-@media print { .page { box-shadow:none; margin:0; } }
-</style></head><body>${page1}${page2}<script>setTimeout(()=>{window.print();window.close();},350);<\/script></body></html>`);
+@media screen {
+  body { width:auto; padding:15px; background:#eee; }
+  .page { width:210mm; min-height:297mm; background:#fff; padding:10mm; box-shadow:0 0 8px rgba(0,0,0,.18); margin:0 auto 15px; }
+}
+@media print {
+  html,body { width:190mm; }
+  body { margin:0 auto; }
+  .page { width:190mm; min-height:277mm; margin:0 auto; box-shadow:none; }
+}
+</style></head><body>${page1}${page2}${page3}${page4}<script>setTimeout(()=>{window.print();window.close();},350);<\/script></body></html>`);
             printWindow.document.close();
         }
     </script>
