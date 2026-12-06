@@ -188,7 +188,45 @@
         const HERMES_API_URL = "http://127.0.0.1:8642/v1/chat/completions";
         const HERMES_API_KEY = "rph-hermes-2026-webapp";
         const HERMES_MODEL = "asai/claude-opus-5.5";
+
+        const CACHE_PREFIX = "rph_math_cache_v1_opus55:";
+        const CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 hari
         const MAX_RETRIES_PER_KEY = 1;
+
+        function getRPHCacheKey(formData, mode) {
+            return CACHE_PREFIX + btoa(unescape(encodeURIComponent(JSON.stringify({
+                mode,
+                masa: document.getElementById('masa').value,
+                formData
+            }))));
+        }
+
+        function getCachedRPH(cacheKey) {
+            try {
+                const raw = localStorage.getItem(cacheKey);
+                if (!raw) return null;
+                const item = JSON.parse(raw);
+                if (!item.timestamp || Date.now() - item.timestamp > CACHE_TTL_MS) {
+                    localStorage.removeItem(cacheKey);
+                    return null;
+                }
+                return item.data;
+            } catch (e) {
+                console.warn('Cache RPH Matematik tidak dapat dibaca:', e);
+                return null;
+            }
+        }
+
+        function setCachedRPH(cacheKey, data) {
+            try {
+                localStorage.setItem(cacheKey, JSON.stringify({
+                    timestamp: Date.now(),
+                    data
+                }));
+            } catch (e) {
+                console.warn('Cache RPH Matematik tidak dapat disimpan:', e);
+            }
+        }
 
         // =======================================================================
     </script>
@@ -226,7 +264,11 @@
                 </div>
             </div>
             
-            <div class="flex items-center gap-4 w-full sm:w-auto justify-end">
+            <div class="flex items-center gap-2 md:gap-3 w-full sm:w-auto justify-end">
+                <button onclick="clearRPHCache()" class="group flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white px-3 md:px-4 py-2 md:py-2.5 rounded-lg md:rounded-xl transition-all duration-300 text-xs md:text-sm font-semibold backdrop-blur-md shadow-lg hover:shadow-teal-500/20 active:scale-95" title="Padam Cache RPH">
+                    <i data-lucide="trash-2" class="w-4 h-4 group-hover:scale-110 transition-transform duration-300"></i>
+                    <span class="hidden sm:inline">Clear Cache</span>
+                </button>
                 <button onclick="confirmReset()" class="w-full sm:w-auto justify-center group flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white px-4 py-2.5 rounded-xl transition-all duration-300 text-sm font-semibold backdrop-blur-md shadow-lg hover:shadow-teal-500/20 active:scale-95" title="Tetapkan Semula">
                     <i data-lucide="refresh-cw" class="w-4 h-4 group-hover:rotate-180 transition-transform duration-500"></i>
                     <span>Reset</span>
@@ -428,8 +470,7 @@
                   <div><span class="font-bold block mb-1 uppercase">BBM:</span><p id="out-bbm"></p></div>
                   <div><span class="font-bold block mb-1 uppercase">EMK:</span><p id="out-emk"></p></div>
                   <div><span class="font-bold block mb-1 uppercase">Nilai:</span><p id="out-nilai"></p></div>
-                  <div><span class="font-bold block mb-1 uppercase">KBAT:</span><p id="out-kbat"></p></div>
-                  <div><span class="font-bold block mb-1 uppercase">PBD:</span><p id="out-pbd"></p></div>
+                  <div><span class="font-bold block mb-1 uppercase">PBD:</span><p>Pemerhatian, Lisan, Lembaran Kerja.</p></div>
                 </div>
                 <div class="border border-black p-4 mt-6 break-inside-avoid">
                   <h3 class="font-bold mb-4 text-sm md:text-base">REFLEKSI:</h3>
@@ -728,84 +769,64 @@
             let instructionText = "";
             if (mode === 'terperinci') {
                 instructionText = `
-MODE TERPERINCI / PEMBELAJARAN TERBEZA:
-- Kekalkan tepat 2 objektif; objektif kedua boleh lebih mencabar.
-- Langkah 2 mesti menyediakan 3 aktiviti ringkas dan berbeza: Pemulihan, Pengukuhan, Pengayaan.
-- Jangan isi "langkah2" dalam mode ini.
-`;
+                MODE: TERPERINCI & PENGAJARAN TERBEZA (DIFFERENTIATED INSTRUCTION).
+                1. OBJEKTIF: Hasilkan TEPAT 2 objektif pembelajaran berdasarkan aras (cth: Aras Rendah & Aras Sederhana/Tinggi).
+                2. KRITERIA KEJAYAAN: Hasilkan TEPAT 2 kriteria kejayaan yang boleh diukur.
+                3. LANGKAH 2: Wajib berikan 3 aktiviti berbeza untuk kumpulan Pemulihan, Pengukuhan, dan Pengayaan.
+                4. OUTPUT JSON keys: "pemulihan", "pengukuhan", "pengayaan" instead of generic "langkah2".
+                `;
             } else {
                 instructionText = `
-MODE NORMAL:
-- Langkah 2 ialah satu aktiviti PAK21 untuk semua murid.
-- "pemulihan", "pengukuhan" dan "pengayaan" hendaklah [].
-`;
+                MODE: NORMAL (LENGKAP SKPMg2).
+                1. OBJEKTIF: Hasilkan TEPAT 2 objektif umum yang boleh diukur.
+                2. KRITERIA KEJAYAAN: Hasilkan TEPAT 2 kriteria kejayaan yang terperinci.
+                3. LANGKAH 2: Satu aktiviti PAK21 utama untuk semua murid.
+                `;
             }
 
             const prompt = `
-Anda ialah "Cikgu Matematik Pakar" dan penulis RPH Matematik Tahun 3 KSSR Semakan.
+                Anda adalah "Cikgu Matematik Pakar". Bina RPH Matematik Tahun 3 (KSSR Semakan).
+                Masa: ${document.getElementById('masa').value} | Bidang: ${formData.tema} | Tajuk: ${formData.unit} | SK: ${formData.sk} | SP: ${formData.sp} | Nota: ${formData.extra || "Tiada"}
+                
+                ${instructionText}
 
-DATA RPH:
-Masa: ${document.getElementById('masa').value}
-Bidang: ${formData.tema}
-Tajuk: ${formData.unit}
-SK: ${formData.sk}
-SP: ${formData.sp}
-Nota guru: ${formData.extra || "Tiada"}
-
-ARAHAN WAJIB:
-- Bina RPH hanya berdasarkan SK dan SP yang diberi. Jangan menambah SP baharu.
-- Kekalkan istilah rasmi SK dan SP tepat seperti yang diberikan oleh pengguna. Jangan menukar, memendekkan atau menggantikan istilah rasmi tersebut dengan istilah lain.
-- Tepat 2 objektif sahaja; kedua-duanya mesti measurable dan selari dengan SP.
-- Tepat 2 kriteria kejayaan sahaja; boleh diperhatikan/diukur dan sepadan dengan objektif.
-- Aktiviti mesti sesuai dengan murid Tahun 3 dan mengandungi tindakan guru serta tugasan murid yang jelas.
-- Utamakan murid melakukan, memerhati, mengira, mewakil, membanding, menaakul atau menyelesaikan; guru membimbing, menyoal dan memberi maklum balas. Elakkan Langkah 1 yang terlalu berpusat pada penerangan guru.
-- Untuk Matematik, utamakan latihan, representasi, pengiraan, penaakulan atau penyelesaian masalah yang benar-benar berkaitan dengan SP.
-- Sertakan KBAT yang spesifik kepada kemahiran/aktiviti SP. Nyatakan apa yang murid perlu fikir, banding, membuat inferens, menaakul, menghubung kait atau menyelesaikan; jangan hanya menulis nama aras seperti "Menganalisis".
-- PBD mesti menyatakan kaedah pentaksiran yang boleh dilaksanakan semasa PdPc.
-- PAK21 mesti benar-benar digunakan dalam Langkah 2.
-- Tajuk Langkah 2 mesti menggunakan format ringkas "Langkah 2 (PAK21: [nama strategi]):" sahaja. Jangan masukkan penerangan aktiviti PAK21 dalam tajuk.
-- Huraian cara PAK21 dijalankan mesti ditulis dalam aktiviti Langkah 2 dan tidak diulang dalam tajuk.
-- Field "langkah2" mesti mengandungi aktiviti sahaja. Jangan masukkan tajuk "Langkah 2", nama strategi PAK21 atau label lain kerana tajuk Langkah 2 dan nama PAK21 akan dipaparkan oleh sistem.
-- Pastikan istilah dalam objektif, kriteria kejayaan, aktiviti dan PBD konsisten dengan istilah rasmi SP yang diberikan. Jangan menukar "nilai nombor" kepada "nilai digit" jika SP menggunakan istilah "nilai nombor".
-- BBM, EMK dan Nilai mestilah relevan.
-- EMK mesti spesifik dan boleh dilihat dalam aktiviti, contohnya Bahasa melalui penggunaan istilah matematik, TMK jika benar-benar digunakan, atau kreativiti jika murid menghasilkan sesuatu. Jangan senaraikan EMK secara generic tanpa kaitan.
-- Jangan masukkan masa dalam teks aktiviti; masa telah ditetapkan oleh sistem.
-- Setiap bahagian aktiviti gunakan 1-3 ayat/bullet ringkas sahaja.
-- Untuk 30 minit, fokus kepada kemahiran utama sahaja. Untuk 60 minit, jangan terlalu padat.
-
-${instructionText}
-
-FORMAT:
-Pulangkan JSON sah sahaja. Tiada markdown, tiada penerangan tambahan.
-
-{
-  "objektif": ["...", "..."],
-  "kriteria": ["...", "..."],
-  "induksi": ["..."],
-  "langkah1": ["...", "..."],
-  "langkah2": ["...", "..."],
-  "pemulihan": ["..."],
-  "pengukuhan": ["..."],
-  "pengayaan": ["..."],
-  "langkah3": ["...", "..."],
-  "penutup": ["..."],
-  "pak21": "...",
-  "kbat": "...",
-  "bbm": "...",
-  "emk": "...",
-  "nilai": "...",
-  "pbd": "..."
-}
+                OUTPUT JSON SAHAJA:
+                {
+                    "objektif": ["Obj 1", "Obj 2"],
+                    "kriteria": ["Krit 1", "Krit 2"],
+                    "induksi": ["Ayat 1", "Ayat 2"],
+                    "langkah1": ["Ayat 1", "Ayat 2"],
+                    "langkah2": ["Ayat 1", "Ayat 2"], 
+                    "pemulihan": ["Aktiviti Pemulihan"],
+                    "pengukuhan": ["Aktiviti Pengukuhan"],
+                    "pengayaan": ["Aktiviti Pengayaan"],
+                    "langkah3": ["Ayat 1", "Ayat 2"],
+                    "penutup": ["Ayat 1"],
+                    "pak21": "Nama Strategi",
+                    "bbm": "Senarai BBM",
+                    "emk": "EMK",
+                    "nilai": "Nilai"
+                }
             `;
 
             try {
                 let rphData = null;
 
                 let apiSuccess = false;
+                let usedCache = false;
+                const cacheKey = getRPHCacheKey(formData, mode);
+                const cachedData = getCachedRPH(cacheKey);
 
-                // Panggil Hermes API Server.
+                if (cachedData) {
+                    rphData = cachedData;
+                    usedCache = true;
+                    statusIndicator.innerHTML = '<i data-lucide="database" class="w-4 h-4 text-blue-600"></i> RPH daripada cache';
+                }
+
+                // Panggil Hermes API Server hanya jika tiada cache.
                 let lastErrorMsg = "";
 
+                if (!usedCache) {
                 for (let retry = 0; retry <= MAX_RETRIES_PER_KEY; retry++) {
                     try {
                         const response = await fetch(HERMES_API_URL, {
@@ -819,8 +840,8 @@ Pulangkan JSON sah sahaja. Tiada markdown, tiada penerangan tambahan.
                                 messages: [
                                     { role: "user", content: prompt }
                                 ],
-                                temperature: 0.2,
-                                max_tokens: 1800
+                                temperature: 0.4,
+                                max_tokens: 2200
                             })
                         });
 
@@ -883,8 +904,9 @@ Pulangkan JSON sah sahaja. Tiada markdown, tiada penerangan tambahan.
                         throw err;
                     }
                 }
+                }
 
-                if (!apiSuccess) {
+                if (!apiSuccess && !usedCache) {
                     throw new Error(lastErrorMsg || "Hermes API gagal.");
                 }
 
@@ -896,9 +918,14 @@ Pulangkan JSON sah sahaja. Tiada markdown, tiada penerangan tambahan.
                     rphData.kriteria = rphData.kriteria.slice(0, 2);
                 }
                 
-                rphData.mode = mode; 
+                rphData.mode = mode;
+                if (!usedCache && apiSuccess) {
+                    setCachedRPH(cacheKey, rphData);
+                }
                 renderRPH(rphData);
-                statusIndicator.innerHTML = '<i data-lucide="wifi" class="w-4 h-4 text-green-600"></i> Dijana oleh Hermes AI';
+                if (!usedCache) {
+                    statusIndicator.innerHTML = '<i data-lucide="wifi" class="w-4 h-4 text-green-600"></i> Dijana oleh Hermes AI';
+                }
                 resultSec.classList.remove('hidden');
                 resultSec.scrollIntoView({ behavior: 'smooth' });
 
@@ -1040,12 +1067,10 @@ Pulangkan JSON sah sahaja. Tiada markdown, tiada penerangan tambahan.
                 renderActivity('out-langkah2', data.langkah2);
             }
             
-            document.getElementById('out-pak21-name').innerText = data.pak21 || "Aktiviti";
-            document.getElementById('out-bbm').innerText = data.bbm || "-";
-            document.getElementById('out-emk').innerText = data.emk || "-";
-            document.getElementById('out-nilai').innerText = data.nilai || "-";
-            document.getElementById('out-kbat').innerText = data.kbat || "-";
-            document.getElementById('out-pbd').innerText = data.pbd || "-";
+            document.getElementById('out-pak21-name').innerText = data.pak21;
+            document.getElementById('out-bbm').innerText = data.bbm;
+            document.getElementById('out-emk').innerText = data.emk;
+            document.getElementById('out-nilai').innerText = data.nilai;
         }
 
         function renderList(id, items) {
@@ -1057,6 +1082,39 @@ Pulangkan JSON sah sahaja. Tiada markdown, tiada penerangan tambahan.
             if (!content) return;
             if (Array.isArray(content)) container.innerHTML = `<ol class="list-decimal pl-5 space-y-1">${content.map(i => `<li>${i}</li>`).join('')}</ol>`;
             else container.innerHTML = `<p class="text-justify pl-4 border-l-4 border-teal-100">${content}</p>`;
+        }
+
+        function clearRPHCache() {
+            if (!confirm("Adakah anda pasti mahu memadam semua cache RPH Matematik?\n\nCache sahaja akan dipadam. Input borang dan RPH yang sedang dipaparkan tidak akan diubah.")) {
+                return;
+            }
+
+            let clearedCount = 0;
+
+            try {
+                for (let i = localStorage.length - 1; i >= 0; i--) {
+                    const key = localStorage.key(i);
+                    if (key && key.startsWith(CACHE_PREFIX)) {
+                        localStorage.removeItem(key);
+                        clearedCount++;
+                    }
+                }
+
+                const statusIndicator = document.getElementById('status-indicator');
+
+                if (clearedCount > 0) {
+                    alert(`Cache RPH Matematik telah dibersihkan. ${clearedCount} cache dipadam.`);
+                    if (statusIndicator) {
+                        statusIndicator.innerHTML = '<i data-lucide="trash-2" class="w-4 h-4 text-teal-600"></i> Cache RPH Matematik telah dibersihkan';
+                        if (window.lucide) window.lucide.createIcons();
+                    }
+                } else {
+                    alert("Tiada cache RPH Matematik untuk dibersihkan.");
+                }
+            } catch (e) {
+                console.error("Gagal membersihkan cache RPH Matematik:", e);
+                alert("Cache RPH Matematik tidak dapat dibersihkan. Sila cuba lagi.");
+            }
         }
 
         function confirmReset() { document.getElementById('confirm-modal').classList.remove('hidden'); }
