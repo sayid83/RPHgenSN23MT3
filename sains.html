@@ -345,7 +345,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 md:col-span-2">
                     <label class="block text-xs font-bold text-slate-500">Tarikh PdPc<input type="date" id="tarikhPdpc" class="block w-full p-2 mt-1 border rounded-lg text-sm"></label>
                     <label class="block text-xs font-bold text-slate-500">Masa mula (pilihan)<input type="time" id="masaMula" class="block w-full p-2 mt-1 border rounded-lg text-sm"></label>
-                    <label class="block text-xs font-bold text-slate-500">Kunci Hermes setempat (pilihan)<input type="password" id="hermesKey" placeholder="Kosong = luar talian" autocomplete="off" class="block w-full p-2 mt-1 border rounded-lg text-sm"></label>
+                    <label class="block text-xs font-bold text-slate-500">Kunci Hermes setempat (pilihan)<input type="password" id="hermesKey" placeholder="Kunci kekal dalam tab ini" autocomplete="off" class="block w-full p-2 mt-1 border rounded-lg text-sm"></label>
                 </div>
 
                 <!-- Tema -->
@@ -1053,7 +1053,12 @@
                 }
             `;
 
-            const configuredKey = document.getElementById('hermesKey').value.trim();
+            const keyField = document.getElementById('hermesKey');
+            const configuredKey = keyField.value.trim();
+            try {
+                if (configuredKey) sessionStorage.setItem('sains_hermes_session_key', configuredKey);
+                else sessionStorage.removeItem('sains_hermes_session_key');
+            } catch (_) {}
             const validKeys = configuredKey ? [configuredKey] : [];
             let hermesKeyIndex = 0;
             const cacheKey = getRPHCacheKey(formData, mode);
@@ -1384,6 +1389,9 @@
     </script>
 <script>
 window.addEventListener('DOMContentLoaded', function () {
+  try {
+    document.getElementById('hermesKey').value = sessionStorage.getItem('sains_hermes_session_key') || '';
+  } catch (_) {}
   const params = new URLSearchParams(window.location.search);
   const tahun = params.get('tahun');
   const select = document.getElementById('tahunSelect');
