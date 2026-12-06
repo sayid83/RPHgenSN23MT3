@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RPH Generator — Sains & Matematik</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:Inter,sans-serif; background:#f8fafc; color:#0f172a; }
+    .hero { background:linear-gradient(135deg,#0f766e,#2563eb); color:white; padding:28px 20px 34px; }
+    .hero-inner,.workspace { max-width:1100px; margin:auto; }
+    .brand { display:flex; align-items:center; gap:12px; }
+    .brand-icon { width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.16);display:grid;place-items:center; }
+    .brand h1 { margin:0;font-size:clamp(22px,4vw,32px);font-weight:800; }
+    .brand p { margin:3px 0 0;opacity:.85;font-size:13px; }
+    .cards { max-width:1100px;margin:-18px auto 0;padding:0 16px 24px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;position:relative; }
+    .card { border:0;background:white;border-radius:20px;padding:22px;text-align:left;cursor:pointer;box-shadow:0 10px 30px rgba(15,23,42,.10);transition:.18s ease;min-height:150px; }
+    .card:hover,.card.active { transform:translateY(-3px);box-shadow:0 16px 34px rgba(15,23,42,.14); }
+    .card.active { outline:3px solid rgba(37,99,235,.18); }
+    .card-icon { width:48px;height:48px;border-radius:15px;display:grid;place-items:center;margin-bottom:14px;background:#eff6ff;color:#2563eb; }
+    .card.sains .card-icon { background:#ecfdf5;color:#059669; }
+    .card h2 { margin:0 0 5px;font-size:18px;font-weight:800; }
+    .card p { margin:0;color:#64748b;font-size:13px;line-height:1.5; }
+    .workspace { padding:0 16px 30px; }
+    .workspace-head { display:flex;justify-content:space-between;align-items:center;gap:12px;margin:4px 0 12px; }
+    .workspace-head h3 { margin:0;font-size:17px;font-weight:800; }
+    .workspace-head span { color:#64748b;font-size:12px; }
+    .frame-wrap { background:white;border-radius:18px;overflow:hidden;box-shadow:0 8px 28px rgba(15,23,42,.08);border:1px solid #e2e8f0; }
+    iframe { display:block;width:100%;border:0;min-height:calc(100vh - 300px); }
+    .welcome { background:white;border:1px solid #e2e8f0;border-radius:18px;padding:40px 22px;text-align:center;color:#64748b; }
+    .welcome strong { display:block;color:#0f172a;font-size:18px;margin-bottom:6px; }
+    @media(max-width:760px){ .cards{grid-template-columns:1fr}.card{min-height:auto}iframe{min-height:calc(100vh - 440px)} }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="brand">
+        <div class="brand-icon"><i data-lucide="book-open-check"></i></div>
+        <div>
+          <h1>RPH Generator</h1>
+          <p>Sains Tahun 2 • Sains Tahun 3 • Matematik Tahun 3</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="cards" aria-label="Pilih generator">
+      <button class="card sains" onclick="openGenerator('sains',this,'2')">
+        <div class="card-icon"><i data-lucide="microscope"></i></div>
+        <h2>🔬 Sains Tahun 2</h2>
+        <p>Generator RPH Sains untuk Tahun 2.</p>
+      </button>
+      <button class="card sains" onclick="openGenerator('sains',this,'3')">
+        <div class="card-icon"><i data-lucide="flask-conical"></i></div>
+        <h2>🔬 Sains Tahun 3</h2>
+        <p>Generator RPH Sains untuk Tahun 3.</p>
+      </button>
+      <button class="card" onclick="openGenerator('matematik',this)">
+        <div class="card-icon"><i data-lucide="calculator"></i></div>
+        <h2>➗ Matematik Tahun 3</h2>
+        <p>Generator RPH Matematik Tahun 3.</p>
+      </button>
+    </section>
+
+    <section class="workspace">
+      <div id="welcome" class="welcome">
+        <strong>Pilih subjek untuk mula</strong>
+        Sains Tahun 2, Sains Tahun 3 atau Matematik Tahun 3.
+      </div>
+      <div id="workspace" class="hidden">
+        <div class="workspace-head">
+          <h3 id="workspace-title">Generator RPH</h3>
+          <span>Hermes + ServerasAI</span>
+        </div>
+        <div class="frame-wrap">
+          <iframe id="generator-frame" title="RPH Generator"></iframe>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    lucide.createIcons();
+    function openGenerator(type, button, year) {
+      document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+      button.classList.add('active');
+      const frame = document.getElementById('generator-frame');
+      const welcome = document.getElementById('welcome');
+      const workspace = document.getElementById('workspace');
+      const title = document.getElementById('workspace-title');
+
+      if (type === 'sains') {
+        title.textContent = 'RPH Generator — Sains Tahun ' + year;
+        frame.src = 'sains.html?tahun=' + year;
+      } else {
+        title.textContent = 'RPH Generator — Matematik Tahun 3';
+        frame.src = 'matematik.html';
+      }
+
+      welcome.classList.add('hidden');
+      workspace.classList.remove('hidden');
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+  </script>
+</body>
+</html>
