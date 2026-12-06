@@ -979,7 +979,7 @@
             const spString = spArray.join(" ").toLowerCase();
             const ctx = getContextualDetails(spString);
 
-            let data = { pak21: "Think-Pair-Share", emk: "Sains & Teknologi", nilai: "Bekerjasama", bbm: ctx.bbm };
+            let data = { pak21: "Think-Pair-Share", emk: "Sains & Teknologi", nilai: "Bekerjasama", bbm: ctx.bbm, kbat: `Murid membanding, membuat inferens atau menaakul berdasarkan ${ctx.topic} mengikut SP yang dipilih.`, pbd: "Pemerhatian, soal jawab lisan dan semakan hasil kerja murid." };
 
             if (spString.includes("mengelas") || spString.includes("membanding")) {
                 data.pak21 = "Peta I-Think (Peta Pokok)";
@@ -1011,9 +1011,8 @@
 
             if (mode === 'terperinci') {
                 data.objektif = [
-                    "Aras Rendah: Menyatakan fakta asas dengan bimbingan guru.",
-                    "Aras Sederhana: Menerangkan konsep dengan perkataan sendiri.",
-                    "Aras Tinggi: Mengaplikasi konsep dalam situasi baharu."
+                    "Murid menyatakan fakta/konsep asas berkaitan topik dengan bimbingan yang sesuai.",
+                    "Murid mengaplikasikan konsep dalam situasi atau tugasan baharu yang berkaitan dengan SP."
                 ];
                 data.langkah2 = [];
                 data.pemulihan = [`Murid melabel gambar rajah ${ctx.topic} dengan bimbingan guru.`];
@@ -1047,7 +1046,7 @@
             errorDiv.classList.add('hidden');
 
             const formData = {
-                kelas: document.getElementById('kelas').value || "Sains",
+                kelas: document.getElementById('kelas').value.trim() || "Tidak dinyatakan",
                 tema: document.getElementById('tema').value,
                 unit: document.getElementById('unit').value,
                 sk: selectedSK.join(', '),
@@ -1059,71 +1058,65 @@
             let instructionText = "";
             if (mode === 'terperinci') {
                 instructionText = `
-MODE TERPERINCI / PEMBELAJARAN TERBEZA:
-- Kekalkan tepat 2 objektif; objektif kedua boleh lebih mencabar.
-- Langkah 2 mesti menyediakan 3 aktiviti ringkas dan berbeza: Pemulihan, Pengukuhan, Pengayaan.
-- Jangan isi "langkah2" dalam mode ini.
-`;
+                MODE TERPERINCI / PEMBELAJARAN TERBEZA:
+                - Kekalkan tepat 2 objektif; objektif kedua boleh lebih mencabar tetapi kedua-duanya mesti selari dengan SP.
+                - Langkah 2 mesti menyediakan 3 aktiviti ringkas dan berbeza: Pemulihan, Pengukuhan, Pengayaan.
+                - Jangan isi "langkah2" dalam mode ini.
+                `;
             } else {
                 instructionText = `
-MODE NORMAL:
-- Langkah 2 ialah satu aktiviti PAK21 untuk semua murid.
-- "pemulihan", "pengukuhan" dan "pengayaan" hendaklah [].
-`;
+                MODE NORMAL:
+                - Kekalkan tepat 2 objektif dan 2 kriteria kejayaan.
+                - Langkah 2 mesti menggunakan satu strategi PAK21 yang benar-benar dilaksanakan.
+                - Kosongkan "pemulihan", "pengukuhan" dan "pengayaan" dalam mode ini.
+                `;
             }
 
             const prompt = `
-Anda ialah "Cikgu Sains Pakar" dan penulis RPH KSSR Semakan ${tahunText}.
+                Anda adalah "Cikgu Sains Pakar". Bina RPH ${tahunText}.
+                Kelas: ${formData.kelas} | Masa: ${formData.masa} | Tema: ${formData.tema} | Unit: ${formData.unit} | SK: ${formData.sk} | SP: ${formData.sp} | Nota: ${formData.extra || "Tiada"}
 
-DATA RPH:
-Masa: ${formData.masa}
-Kelas: ${formData.kelas}
-Tema: ${formData.tema}
-Unit/Tajuk: ${formData.unit}
-SK: ${formData.sk}
-SP: ${formData.sp}
-Nota guru: ${formData.extra || "Tiada"}
+                ARAHAN WAJIB:
+                - Bina RPH hanya berdasarkan SK dan SP yang diberi. Jangan menambah SP baharu.
+                - Kekalkan istilah rasmi SK dan SP tepat seperti yang diberikan oleh pengguna. Jangan menukar, memendekkan atau menggantikan istilah rasmi tersebut dengan istilah lain.
+                - Tepat 2 objektif sahaja; kedua-duanya mesti boleh diukur dan selari dengan SP.
+                - Tepat 2 kriteria kejayaan sahaja; boleh diperhatikan/diukur dan sepadan dengan objektif.
+                - Aktiviti mesti sesuai dengan murid ${tahunText} dan mengandungi tindakan guru serta tugasan murid yang jelas.
+                - Utamakan murid memerhati, meneroka, menjalankan penyiasatan, mengelas, membanding, membuat inferens, berkomunikasi atau menyelesaikan tugasan; guru membimbing, menyoal dan memberi maklum balas. Elakkan langkah yang terlalu berpusat pada penerangan guru.
+                - Aktiviti Sains mesti benar-benar berkaitan dengan konsep/kemahiran dalam SP dan sesuai dengan konteks kehidupan sebenar apabila relevan.
+                - Sertakan KBAT yang spesifik kepada kemahiran/aktiviti SP. Nyatakan apa yang murid perlu fikir, banding, membuat inferens, menaakul, menghubung kait atau menyelesaikan; jangan hanya menulis nama aras seperti "Menganalisis".
+                - PBD mesti menyatakan kaedah pentaksiran yang boleh dilaksanakan semasa PdPc dan selari dengan objektif.
+                - PAK21 mesti benar-benar digunakan dalam Langkah 2.
+                - Tajuk Langkah 2 dipaparkan oleh sistem. Field "langkah2" mesti mengandungi aktiviti sahaja; jangan masukkan tajuk "Langkah 2", nama strategi PAK21 atau label lain dalam field tersebut.
+                - Huraian cara PAK21 dijalankan mesti ditulis dalam aktiviti Langkah 2 dan tidak diulang sebagai tajuk.
+                - BBM, EMK dan Nilai mestilah relevan dengan aktiviti.
+                - EMK mesti spesifik dan boleh dilihat dalam aktiviti; jangan senaraikan EMK secara generik tanpa kaitan.
+                - Jangan masukkan masa dalam teks aktiviti; masa telah ditetapkan oleh sistem.
+                - Setiap bahagian aktiviti gunakan 1-3 ayat/bullet ringkas sahaja.
+                - Untuk 30 minit, fokus kepada kemahiran utama sahaja. Untuk 60 minit, jangan terlalu padat.
+                - Dalam objektif, kriteria, aktiviti dan PBD, kekalkan istilah rasmi SP secara konsisten.
 
-ARAHAN WAJIB:
-- Bina RPH hanya berdasarkan SK dan SP yang diberi. Jangan mereka atau menambah SP baharu.
-- Tepat 2 objektif sahaja. Setiap objektif mesti boleh diukur, jelas dan selari dengan SP.
-- Tepat 2 kriteria kejayaan sahaja. Setiap kriteria mesti boleh diperhatikan/diukur dan sepadan dengan objektif.
-- Aktiviti mesti menunjukkan tindakan GURU dan MURID, bersifat aktif, realistik untuk murid ${tahunText}, serta terus mengajar SP.
-- Utamakan murid melakukan, memerhati, menyebut, mengelaskan, membina, membanding, merekod, menaakul atau menjawab; guru berperanan membimbing, menyoal dan memberi maklum balas. Elakkan Langkah 1 yang terlalu berpusat pada penerangan guru.
-- Elakkan aktiviti umum seperti "guru menerangkan" tanpa tugasan murid yang jelas.
-- Sertakan PBD yang benar-benar boleh dibuat semasa PdPc.
-- Sertakan KBAT yang spesifik kepada kemahiran/aktiviti SP. Nyatakan apa yang murid perlu fikir, banding, membuat inferens, menaakul, menghubung kait atau menyelesaikan; jangan hanya menulis nama aras seperti "Menganalisis".
-- PAK21 mestilah strategi yang benar-benar digunakan dalam Langkah 2.
-- BBM, EMK dan Nilai mesti relevan dengan aktiviti.
-- EMK mesti spesifik dan boleh dilihat dalam aktiviti, contohnya Bahasa melalui penggunaan istilah matematik/sains, TMK jika benar-benar digunakan, atau kreativiti jika murid menghasilkan sesuatu. Jangan senaraikan EMK secara generic tanpa kaitan.
-- Jangan masukkan masa dalam teks aktiviti; masa telah ditetapkan oleh sistem.
-- Setiap bahagian aktiviti gunakan 1-3 ayat/bullet ringkas sahaja supaya RPH padat.
-- Untuk 30 minit, aktiviti mesti sangat ringkas dan fokus.
-- Untuk 60 minit, jangan cuba mengajar terlalu banyak kandungan di luar SP yang dipilih.
+                ${instructionText}
 
-${instructionText}
-
-FORMAT:
-Pulangkan JSON sah sahaja. Tiada markdown, tiada penerangan tambahan.
-
-{
-  "objektif": ["...", "..."],
-  "kriteria": ["...", "..."],
-  "induksi": ["..."],
-  "langkah1": ["...", "..."],
-  "langkah2": ["...", "..."],
-  "pemulihan": ["..."],
-  "pengukuhan": ["..."],
-  "pengayaan": ["..."],
-  "langkah3": ["...", "..."],
-  "penutup": ["..."],
-  "pak21": "...",
-  "kbat": "...",
-  "bbm": "...",
-  "emk": "...",
-  "nilai": "...",
-  "pbd": "..."
-}
+                OUTPUT JSON SAHAJA. Jangan gunakan Markdown atau code fence.
+                {
+                    "objektif": ["Obj 1", "Obj 2"],
+                    "kriteria": ["Krit 1", "Krit 2"],
+                    "induksi": ["Ayat 1", "Ayat 2"],
+                    "langkah1": ["Ayat 1", "Ayat 2"],
+                    "langkah2": ["Aktiviti sahaja, tanpa tajuk atau label PAK21"],
+                    "pemulihan": ["Aktiviti Pemulihan (Mode Terperinci sahaja)"],
+                    "pengukuhan": ["Aktiviti Pengukuhan (Mode Terperinci sahaja)"],
+                    "pengayaan": ["Aktiviti Pengayaan (Mode Terperinci sahaja)"],
+                    "langkah3": ["Ayat 1", "Ayat 2"],
+                    "penutup": ["Ayat 1"],
+                    "pak21": "Nama Strategi",
+                    "bbm": "Senarai BBM",
+                    "emk": "EMK",
+                    "nilai": "Nilai",
+                    "kbat": "Penerangan KBAT yang spesifik",
+                    "pbd": "Kaedah PBD yang spesifik dan boleh dilaksanakan"
+                }
             `;
 
             const validKeys = [HERMES_API_KEY];
@@ -1211,6 +1204,17 @@ Pulangkan JSON sah sahaja. Tiada markdown, tiada penerangan tambahan.
                                         throw new Error("Format JSON daripada Hermes tidak sah: " + parseErr.message);
                                     }
                                 }
+                                // Normalisasi defensif supaya format RPH kekal konsisten.
+                                rphData.objektif = Array.isArray(rphData.objektif) ? rphData.objektif.slice(0, 2) : [];
+                                rphData.kriteria = Array.isArray(rphData.kriteria) ? rphData.kriteria.slice(0, 2) : [];
+                                if (mode === 'terperinci') {
+                                    rphData.langkah2 = [];
+                                } else {
+                                    rphData.pemulihan = [];
+                                    rphData.pengukuhan = [];
+                                    rphData.pengayaan = [];
+                                }
+
                                 apiSuccess = true;
                                 hermesKeyIndex = (keyIndex + 1) % validKeys.length;
                                 setCachedRPH(cacheKey, rphData);
@@ -1326,11 +1330,11 @@ Pulangkan JSON sah sahaja. Tiada markdown, tiada penerangan tambahan.
             }
             
             document.getElementById('out-pak21-name').innerText = data.pak21 || "Aktiviti";
-            document.getElementById('out-bbm').innerText = data.bbm || "-";
-            document.getElementById('out-emk').innerText = data.emk || "-";
-            document.getElementById('out-nilai').innerText = data.nilai || "-";
-            document.getElementById('out-kbat').innerText = data.kbat || "-";
-            document.getElementById('out-pbd').innerText = data.pbd || "-";
+            document.getElementById('out-bbm').innerText = data.bbm || "";
+            document.getElementById('out-emk').innerText = data.emk || "";
+            document.getElementById('out-nilai').innerText = data.nilai || "";
+            document.getElementById('out-kbat').innerText = data.kbat || "Tiada catatan.";
+            document.getElementById('out-pbd').innerText = data.pbd || "Tiada catatan.";
         }
 
         function renderList(id, items) {
@@ -1488,8 +1492,6 @@ Pulangkan JSON sah sahaja. Tiada markdown, tiada penerangan tambahan.
             }
         }
     </script>
-</body>
-</html>
 <script>
 window.addEventListener('DOMContentLoaded', function () {
   const params = new URLSearchParams(window.location.search);
@@ -1502,3 +1504,6 @@ window.addEventListener('DOMContentLoaded', function () {
   }
 });
 </script>
+
+</body>
+</html>
