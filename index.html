@@ -47,11 +47,29 @@ iframe{display:block;width:100%;border:0;min-height:calc(100vh - 190px)}
 
 <style id="glassy-shell">
 @media screen {
+  html{
+    min-height:100%;
+    background:#f4f8fb;
+  }
   body{
-    background:
-      radial-gradient(circle at 10% 5%,rgba(45,212,191,.18),transparent 28%),
-      radial-gradient(circle at 90% 8%,rgba(59,130,246,.18),transparent 30%),
-      linear-gradient(135deg,#f8fbff 0%,#eef6f8 48%,#f5f7ff 100%);
+    min-height:100vh;
+    background-color:#f4f8fb;
+    background-image:
+      radial-gradient(circle at 8% 12%,rgba(45,212,191,.13),transparent 30%),
+      radial-gradient(circle at 92% 12%,rgba(59,130,246,.13),transparent 30%);
+    background-repeat:no-repeat,no-repeat;
+    background-size:720px 720px,720px 720px;
+    background-position:-180px -220px,calc(100% + 180px) -220px;
+    background-attachment:fixed;
+  }
+
+  body:after{
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:-1;
+    background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.03) 45%,rgba(255,255,255,.12));
   }
   .hero{
     position:relative;
