@@ -1569,13 +1569,26 @@
                 }
 
                 const { jsPDF } = window.jspdf;
-                const doc = new jsPDF({orientation:'portrait', unit:'mm', format:'a4', compress:true});
+                const doc = new jsPDF({orientation:'p', unit:'mm', format:[210, 297], compress:true});
+                // Force A4 portrait dimensions even if the loaded jsPDF build/browser state defaults to landscape.
+                if (doc.internal.pageSize.getWidth() > doc.internal.pageSize.getHeight()) {
+                    const ps = doc.internal.pageSize;
+                    if (typeof ps.setWidth === 'function') ps.setWidth(210); else ps.width = 210;
+                    if (typeof ps.setHeight === 'function') ps.setHeight(297); else ps.height = 297;
+                }
                 const pages = Array.from(host.querySelectorAll('.page'));
 
                 for (let i = 0; i < pages.length; i++) {
                     const canvas = await window.html2canvas(pages[i], {scale:2, backgroundColor:'#ffffff', useCORS:true, logging:false, width:794, height:1123});
                     const img = canvas.toDataURL('image/jpeg', 0.92);
-                    if (i > 0) doc.addPage('a4', 'portrait');
+                    if (i > 0) {
+                        doc.addPage([210, 297], 'p');
+                        const ps = doc.internal.pageSize;
+                        if (ps.getWidth() > ps.getHeight()) {
+                            if (typeof ps.setWidth === 'function') ps.setWidth(210); else ps.width = 210;
+                            if (typeof ps.setHeight === 'function') ps.setHeight(297); else ps.height = 297;
+                        }
+                    }
                     doc.addImage(img, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
                 }
 
