@@ -168,6 +168,13 @@
 }
 </style>
 
+<style>
+#rph-library > summary { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.35rem .75rem; min-height:44px; cursor:pointer; font-weight:700; color:#134e4a; list-style:none }
+#rph-library > summary::-webkit-details-marker { display:none }
+#rph-library > summary:focus-visible { outline:2px solid currentColor; outline-offset:3px; border-radius:4px }
+#rph-library > summary .rph-show-label, #rph-library > summary .rph-hide-label { font-size:.82rem; font-weight:600; text-decoration:underline; text-underline-offset:.18em }
+#rph-library:not([open]) > summary .rph-hide-label, #rph-library[open] > summary .rph-show-label { display:none }
+</style>
 </head>
 <body class="bg-teal-50 text-slate-800 pb-20 relative">
 
@@ -282,14 +289,14 @@
 
     <main class="max-w-5xl mx-auto p-3 md:p-8 relative z-10">
         
-        <aside id="rph-library" class="rph-tools" aria-labelledby="rph-library-title">
-          <h2 id="rph-library-title">RPH Tersimpan</h2>
+        <details id="rph-library" class="rph-tools" aria-labelledby="rph-library-title">
+ <summary><span id="rph-library-title">RPH Tersimpan</span><span class="rph-show-label" aria-hidden="true">Tunjuk</span><span class="rph-hide-label" aria-hidden="true">Sembunyi</span></summary>
           <p>Disimpan dalam pelayar ini. Eksport sandaran untuk pindah ke pelayar lain.</p>
           <div class="rph-actions"><button type="button" id="rph-export">Eksport sandaran</button><button type="button" id="rph-import">Import sandaran</button></div>
           <input id="rph-import-file" type="file" accept=".json,application/json" hidden>
           <p id="rph-library-status" role="status"></p>
           <ul id="rph-library-list"></ul>
-        </aside>
+        </details>
         <!-- INPUT SECTION -->
         <section id="input-section" class="bg-white/95 backdrop-blur-sm rounded-xl md:rounded-2xl shadow-lg border border-slate-200/60 p-4 md:p-8 mb-8 no-print relative overflow-hidden ring-1 ring-slate-900/5">
             
