@@ -158,6 +158,20 @@ iframe{display:block;width:100%;border:0;min-height:calc(100vh - 190px)}
 }
 </style>
 
+<style>
+#weekly-rph{background:#fff;border:1px solid #cbd5e1;border-radius:16px;padding:clamp(12px,3vw,24px);margin:16px 0;color:#1e293b}
+#weekly-rph h2{font-size:1.25rem;font-weight:750;margin:0;color:#134e4a}
+#weekly-rph p{margin:.4rem 0}#weekly-rph .weekly-note{color:#475569;font-size:.87rem}
+.weekly-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:14px 0}
+.weekly-controls label{display:grid;gap:4px;font-size:.82rem;font-weight:600}
+#weekly-rph button,#weekly-rph select,#weekly-rph input,#weekly-rph a{border:1px solid #94a3b8;border-radius:7px;background:#fff;padding:6px 10px;min-height:44px;color:#134e4a}
+#weekly-rph button,#weekly-rph a{cursor:pointer;font-weight:600}#weekly-rph a{display:inline-flex;align-items:center;text-decoration:underline}
+#weekly-rph :focus-visible{outline:2px solid #0369a1;outline-offset:2px}
+.weekly-day{margin:12px 0 0;padding:7px 10px;background:#f0fdfa;color:#134e4a;font-weight:700;border-bottom:1px solid #99f6e4}
+.weekly-row{display:grid;grid-template-columns:8rem minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 10px;border-bottom:1px solid #e2e8f0;overflow-wrap:anywhere}
+.weekly-row small{display:block;color:#475569}.weekly-time{font-variant-numeric:tabular-nums}
+@media(max-width:650px){.weekly-row{grid-template-columns:1fr auto}.weekly-details{grid-column:1 / -1;grid-row:2}}
+</style>
 </head>
 <body>
   <header class="hero">
@@ -205,11 +219,99 @@ iframe{display:block;width:100%;border:0;min-height:calc(100vh - 190px)}
           <iframe id="generator-frame" title="RPH Generator"></iframe>
         </div>
       </div>
+<section id="weekly-rph" aria-labelledby="weekly-title">
+ <h2 id="weekly-title">RPH Mingguan</h2>
+ <p class="weekly-note">Paparan RPH yang telah disimpan pada laman ini. Status dikemas kini secara manual.</p>
+ <div class="weekly-controls">
+  <button type="button" id="weekly-prev" aria-label="Minggu sebelumnya">←</button>
+  <label>Tarikh rujukan<input type="date" id="weekly-date"></label>
+  <button type="button" id="weekly-next" aria-label="Minggu seterusnya">→</button>
+  <button type="button" id="weekly-today">Minggu ini</button>
+ </div>
+ <div class="weekly-controls">
+  <label>Subjek<select id="weekly-subject"><option value="">Semua subjek</option><option value="sains2">Sains Tahun 2</option><option value="sains3">Sains Tahun 3</option><option value="matematik">Matematik Tahun 3</option></select></label>
+  <label>Kelas<select id="weekly-class"><option value="">Semua kelas</option></select></label>
+  <label>Status<select id="weekly-status"><option value="">Semua status</option><option>Draf</option><option>Sedia</option><option>Selesai</option><option>Tangguh</option></select></label>
+ </div>
+ <p id="weekly-summary" role="status"></p>
+ <div id="weekly-list"></div>
+ <p id="weekly-warning" role="alert"></p>
+</section>
+<script>
+(() => {
+ const $=id=>document.getElementById('weekly-'+id);
+ const stores={sains:'rph_sains_library_v1',matematik:'rph_matematik_library_v1'};
+ const statusKey='rph_weekly_status_v1';
+ const states=['Draf','Sedia','Selesai','Tangguh'];
+ const fmt=(value,opts)=>new Intl.DateTimeFormat('ms-MY',{...opts,timeZone:'UTC'}).format(value);
+ const date=s=>new Date(s+'T00:00:00Z');
+ const iso=d=>d.toISOString().slice(0,10);
+ const move=(d,n)=>new Date(+d+n*86400000);
+ const today=()=>{const d=new Date();return iso(new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())));};
+ const validDate=s=>typeof s==='string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(+date(s)) && iso(date(s))===s;
+ const node=(tag,label,cls)=>{const x=document.createElement(tag);x.textContent=label;if(cls)x.className=cls;return x;};
+ let rows=[], marks={};
+ function statusOf(r){const value=marks[r.key];return states.includes(value)?value:'Draf';}
+ function timeOf({mula,masa}){
+  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(mula||''))return typeof masa==='string'?masa:'—';
+  const [h,m]=mula.split(':').map(Number), n=(h*60+m+(masa==='30 Minit'?30:60))%1440;
+  return `${mula}–${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;
+ }
+ function load(){
+  rows=[]; marks={};const errors=[];
+  for(const [app,key] of Object.entries(stores)){
+   try{
+    const saved=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(saved))throw Error();
+    for(const rec of saved){const l=rec?.lesson;if(!l || !validDate(l.tarikh) || typeof l.kelas!=='string' || typeof l.unit!=='string' || typeof rec.id!=='string' || !/^[\w-]{1,100}$/.test(rec.id))continue;
+     const year=l.tahun==='tahun2'?'2':'3';
+     rows.push({l,id:rec.id,app,year,key:app+':'+rec.id,subject:app==='sains'?'sains'+year:app,name:app==='sains'?'Sains Tahun '+year:'Matematik Tahun 3'});
+    }
+   }catch{errors.push('Pustaka '+app+' tidak dapat dibaca.');}
+  }
+  try{marks=JSON.parse(localStorage.getItem(statusKey)||'{}');if(!marks||typeof marks!=='object'||Array.isArray(marks))throw Error();}catch{marks={};errors.push('Status tersimpan tidak dapat dibaca.');}
+  $('warning').textContent=errors.join(' ');
+  const sel=$('class'), old=sel.value;
+  sel.replaceChildren(new Option('Semua kelas',''),...[...new Set(rows.map(r=>r.l.kelas).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ms',{numeric:true})).map(x=>new Option(x,x)));
+  if([...sel.options].some(o=>o.value===old))sel.value=old;
+  render();
+ }
+ function render(){
+  if(!validDate($('date').value))$('date').value=today();
+  const ref=date($('date').value), start=move(ref,-((ref.getUTCDay()+6)%7)), end=move(start,6);
+  const selected=rows.filter(r=>r.l.tarikh>=iso(start)&&r.l.tarikh<=iso(end)&&(!$('subject').value||r.subject===$('subject').value)&&(!$('class').value||r.l.kelas===$('class').value)&&(!$('status').value||statusOf(r)===$('status').value)).sort((a,b)=>a.l.tarikh.localeCompare(b.l.tarikh)||(a.l.mula||'99').localeCompare(b.l.mula||'99')||a.l.kelas.localeCompare(b.l.kelas,'ms'));
+  const brief={day:'numeric',month:'short',year:'numeric'};
+  $('summary').textContent=`${fmt(start,brief)} – ${fmt(end,brief)} · ${selected.length} RPH`;
+  const list=$('list');list.replaceChildren();
+  if(!selected.length){list.append(node('p',rows.length?'Tiada RPH untuk minggu dan tapisan ini.':'Belum ada RPH disimpan pada laman ini. Jana dan simpan RPH dalam penjana Sains atau Matematik.'));return;}
+  let last='';
+  for(const r of selected){
+   if(last!==r.l.tarikh){last=r.l.tarikh;list.append(node('h3',fmt(date(last),{weekday:'long',day:'numeric',month:'long'}),'weekly-day'));}
+   const row=node('div','','weekly-row'), details=node('div','','weekly-details');
+   details.append(node('strong',r.l.unit),node('small',`${r.name} · ${r.l.kelas||'Tanpa kelas'}`));
+   const status=node('select','');status.setAttribute('aria-label',`Status ${r.name}, ${r.l.kelas||'tanpa kelas'}, ${r.l.tarikh}, ${timeOf(r.l)}`);
+   status.append(...states.map(x=>new Option(x,x)));status.value=statusOf(r);
+   status.onchange=()=>{
+    try{const saved=JSON.parse(localStorage.getItem(statusKey)||'{}');if(!saved||typeof saved!=='object'||Array.isArray(saved))throw Error();saved[r.key]=status.value;localStorage.setItem(statusKey,JSON.stringify(saved));marks=saved;if($('status').value)render();}
+    catch{status.value=statusOf(r);$('warning').textContent='Status tidak dapat disimpan dalam pelayar ini.';}
+   };
+   const link=node('a','Buka RPH');const params=new URLSearchParams({rph:r.id});if(r.app==='sains')params.set('tahun','tahun'+r.year);
+   link.href=`${r.app}.html?${params}`;link.target='_blank';link.rel='noopener';
+   row.append(node('span',timeOf(r.l),'weekly-time'),details,status,link);list.append(row);
+  }
+ }
+ $('date').value=today();
+ for(const id of ['date','subject','class','status'])$(id).onchange=render;
+ for(const [id,offset] of [['prev',-7],['next',7]])$(id).onclick=()=>{$('date').value=iso(move(date(validDate($('date').value)?$('date').value:today()),offset));render();};
+ $('today').onclick=()=>{$('date').value=today();render();};
+ addEventListener('storage',e=>{if(!e.key||e.key===statusKey||Object.values(stores).includes(e.key))load();});
+ addEventListener('pageshow',load);addEventListener('focus',load);load();
+})();
+</script>
     </section>
   </main>
 
   <script>
-    lucide.createIcons();
+    window.lucide?.createIcons();
     function openGenerator(type, button, year) {
       document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
       button.classList.add('active');
