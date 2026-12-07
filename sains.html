@@ -344,7 +344,15 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 md:col-span-2">
                     <label class="block text-xs font-bold text-slate-500">Tarikh PdPc<input type="date" id="tarikhPdpc" class="block w-full p-2 mt-1 border rounded-lg text-sm"></label>
-                    <label class="block text-xs font-bold text-slate-500">Masa mula (pilihan)<input type="time" id="masaMula" class="block w-full p-2 mt-1 border rounded-lg text-sm"></label>
+                    <div>
+                        <label for="masaMula" class="block text-xs font-bold text-slate-500">Masa mula (pilihan)</label>
+                        <div class="flex gap-2 items-center mt-1">
+                            <input type="time" id="masaMula" class="block w-full min-w-0 p-2 border rounded-lg text-sm">
+                            <button type="button" id="rph-clock-open" aria-label="Pilih masa mula pada jam berjarum" aria-haspopup="dialog" title="Jam berjarum">
+                                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                            </button>
+                        </div>
+                    </div>
                     <label class="block text-xs font-bold text-slate-500">Kunci Hermes setempat (pilihan)<input type="password" id="hermesKey" placeholder="Kunci kekal dalam tab ini" autocomplete="off" class="block w-full p-2 mt-1 border rounded-lg text-sm"></label>
                 </div>
 
@@ -1401,6 +1409,101 @@ window.addEventListener('DOMContentLoaded', function () {
     if (typeof handleTahunChange === 'function') handleTahunChange();
   }
 });
+</script>
+
+<style>
+#rph-clock { position:fixed; inset:0; width:min(310px, calc(100% - 24px)); max-height:calc(100% - 24px); overflow:auto; padding:16px; margin:auto; border:1px solid #cbd5e1; border-radius:16px; background:white; color:#1e293b; box-shadow:0 12px 35px #0f172a33; font-size:14px }
+#rph-clock::backdrop { background:#0f172a70 }
+#rph-clock h3 { margin:0 0 8px; font-size:16px; font-weight:700 }
+#rph-clock .clock-controls { display:flex; justify-content:center; gap:6px; flex-wrap:wrap }
+#rph-clock button { min-height:44px; min-width:44px; padding:0 10px; border:1px solid #cbd5e1; border-radius:8px; background:white; color:#1e293b; cursor:pointer; font-weight:600 }
+#rph-clock button[aria-pressed="true"], #rph-clock [data-clock-save] { background:#9f1239; border-color:#9f1239; color:white }
+#rph-clock button:focus-visible, #rph-clock-open:focus-visible { outline:2px solid #1d4ed8; outline-offset:2px }
+#rph-clock-face { position:relative; width:100%; max-width:244px; aspect-ratio:1; margin:10px auto; border-radius:50%; background:#f1f5f9 }
+#rph-clock-face button { position:absolute; width:44px; height:44px; min-height:0; padding:0; border:0; border-radius:50%; transform:translate(-50%,-50%); font-variant-numeric:tabular-nums }
+#rph-clock-hand { position:absolute; left:50%; bottom:50%; width:2px; height:38%; background:#9f1239; transform-origin:bottom; pointer-events:none }
+#rph-clock-face::after { content:''; pointer-events:none; position:absolute; top:50%; left:50%; width:8px; height:8px; border-radius:50%; background:#9f1239; transform:translate(-50%,-50%) }
+#rph-clock-help { text-align:center; margin:8px 0; color:#475569; font-size:12px }
+#rph-clock-open { display:grid; place-items:center; flex:0 0 44px; min-height:44px; border:1px solid #cbd5e1; border-radius:8px; background:white; color:#9f1239; cursor:pointer }
+</style>
+<dialog id="rph-clock" aria-labelledby="rph-clock-title">
+  <h3 id="rph-clock-title">Pilih masa mula</h3>
+  <div class="clock-controls" aria-label="Jam, minit dan waktu">
+    <button type="button" data-clock-mode="hour" aria-label="Pilih jam" autofocus></button>
+    <button type="button" data-clock-mode="minute" aria-label="Pilih minit"></button>
+    <button type="button" data-clock-period="0">AM</button>
+    <button type="button" data-clock-period="1">PM</button>
+  </div>
+  <p id="rph-clock-help" aria-live="polite"></p>
+  <div id="rph-clock-face" role="group" aria-labelledby="rph-clock-help">
+    <span id="rph-clock-hand" aria-hidden="true"></span>
+  </div>
+  <div class="clock-controls">
+    <button type="button" data-clock-cancel>Batal</button>
+    <button type="button" data-clock-save>Guna masa</button>
+  </div>
+</dialog>
+<script>
+(() => {
+    const input = document.getElementById('masaMula');
+    const opener = document.getElementById('rph-clock-open');
+    const dialog = document.getElementById('rph-clock');
+    const face = document.getElementById('rph-clock-face');
+    const hand = document.getElementById('rph-clock-hand');
+    const help = document.getElementById('rph-clock-help');
+    const modes = [...dialog.querySelectorAll('[data-clock-mode]')];
+    const periods = [...dialog.querySelectorAll('[data-clock-period]')];
+    const pad = n => String(n).padStart(2, '0');
+    let hour, minute, period, mode;
+
+    function renderClock() {
+        modes[0].textContent = pad(hour);
+        modes[1].textContent = pad(minute);
+        for (const button of modes) button.setAttribute('aria-pressed', button.dataset.clockMode === mode);
+        periods.forEach((button, i) => button.setAttribute('aria-pressed', i === period));
+        const pickingHour = mode === 'hour';
+        help.textContent = pickingHour ? 'Pilih angka jam, kemudian pilih minit.' : 'Pilih minit (selang 5 minit).';
+        hand.style.transform = `rotate(${pickingHour ? hour * 30 : minute * 6}deg)`;
+        face.querySelectorAll('button').forEach(button => button.remove());
+        for (let i = 0; i < 12; i++) {
+            const value = pickingHour ? (i || 12) : i * 5;
+            const angle = i * Math.PI / 6;
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = pickingHour ? value : pad(value);
+            button.setAttribute('aria-label', pickingHour ? `Jam ${value}` : `${value} minit`);
+            button.setAttribute('aria-pressed', value === (pickingHour ? hour : minute));
+            button.style.left = `${50 + 38 * Math.sin(angle)}%`;
+            button.style.top = `${50 - 38 * Math.cos(angle)}%`;
+            button.addEventListener('click', () => {
+                if (pickingHour) { hour = value; mode = 'minute'; }
+                else minute = value;
+                renderClock();
+                (pickingHour ? modes[1] : dialog.querySelector('[data-clock-save]')).focus();
+            });
+            face.append(button);
+        }
+    }
+
+    opener.addEventListener('click', () => {
+        const [h, m] = (input.value || '07:00').split(':').map(Number);
+        hour = h % 12 || 12;
+        minute = m;
+        period = Number(h >= 12);
+        mode = 'hour';
+        renderClock();
+        dialog.showModal();
+    });
+    modes.forEach(button => button.addEventListener('click', () => { mode = button.dataset.clockMode; renderClock(); }));
+    periods.forEach((button, i) => button.addEventListener('click', () => { period = i; renderClock(); }));
+    dialog.querySelector('[data-clock-cancel]').addEventListener('click', () => dialog.close());
+    dialog.querySelector('[data-clock-save]').addEventListener('click', () => {
+        input.value = `${pad(hour % 12 + period * 12)}:${pad(minute)}`;
+        input.dispatchEvent(new Event('input', {bubbles:true}));
+        input.dispatchEvent(new Event('change', {bubbles:true}));
+        dialog.close();
+    });
+})();
 </script>
 
 </body>
