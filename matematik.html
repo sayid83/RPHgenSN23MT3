@@ -282,6 +282,14 @@
 
     <main class="max-w-5xl mx-auto p-3 md:p-8 relative z-10">
         
+        <aside id="rph-library" class="rph-tools" aria-labelledby="rph-library-title">
+          <h2 id="rph-library-title">RPH Tersimpan</h2>
+          <p>Disimpan dalam pelayar ini. Eksport sandaran untuk pindah ke pelayar lain.</p>
+          <div class="rph-actions"><button type="button" id="rph-export">Eksport sandaran</button><button type="button" id="rph-import">Import sandaran</button></div>
+          <input id="rph-import-file" type="file" accept=".json,application/json" hidden>
+          <p id="rph-library-status" role="status"></p>
+          <ul id="rph-library-list"></ul>
+        </aside>
         <!-- INPUT SECTION -->
         <section id="input-section" class="bg-white/95 backdrop-blur-sm rounded-xl md:rounded-2xl shadow-lg border border-slate-200/60 p-4 md:p-8 mb-8 no-print relative overflow-hidden ring-1 ring-slate-900/5">
             
@@ -429,6 +437,10 @@
               </div>
             </div>
 
+            <aside id="rph-workbench" class="rph-tools" aria-label="Edit dan simpan hasil">
+              <div class="rph-actions"><button type="button" id="rph-edit">Edit RPH</button><button type="button" id="rph-save" data-primary>Simpan RPH</button><button type="button" id="rph-duplicate">Duplikasi</button></div>
+              <p id="rph-work-status" role="status"></p>
+            </aside>
             <div id="rph-paper-view" class="bg-white mx-auto shadow-2xl print-container p-5 md:p-[20mm] min-h-[50vh] md:min-h-[297mm] w-full max-w-[210mm] border border-gray-100 rounded-lg mb-10">
               <div id="rph-content-text" class="text-black font-sans leading-relaxed text-sm">
                 <div class="border-b-2 border-black pb-4 mb-6 text-center">
@@ -718,7 +730,7 @@
                 tag.innerHTML = `<span>${sk}</span><button onclick="removeSK('${sk}')" class="bg-white rounded-full p-0.5"><i data-lucide="x" class="w-3 h-3"></i></button>`;
                 container.appendChild(tag);
              });
-             lucide.createIcons();
+             window.lucide?.createIcons();
         }
 
         function updateSPOptions() {
@@ -765,7 +777,7 @@
                 tag.innerHTML = `<span>${sp}</span><button onclick="removeSP('${sp}')" class="bg-white rounded-full p-0.5"><i data-lucide="x" class="w-3 h-3"></i></button>`;
                 container.appendChild(tag);
             });
-            lucide.createIcons();
+            window.lucide?.createIcons();
         }
 
         function updateButtonState() {
@@ -781,7 +793,9 @@
             }
         }
 
+        let mathGenerating = false;
         async function generateRPH() {
+            if (mathGenerating || !selectedSP.length || !mathLibrary.allowReplace()) return;
             const btn = document.getElementById('generate-btn');
             const errorDiv = document.getElementById('error-msg');
             const resultSec = document.getElementById('result-section');
@@ -805,6 +819,7 @@
                 mula: document.getElementById('masaMula').value,
                 tema: document.getElementById('tema').value,
                 unit: document.getElementById('unit').value,
+                skItems: [...selectedSK], spItems: [...selectedSP],
                 sk: selectedSK.join(', '),
                 sp: selectedSP.join(', '),
                 extra: document.getElementById('ciriTambahan').value
@@ -858,6 +873,7 @@
                 }
             `;
 
+            mathGenerating = true;
             try {
                 let rphData = null;
 
@@ -957,7 +973,7 @@
 
                 if (!apiSuccess && !usedCache) {
                     if (configuredKey) throw new Error(lastErrorMsg || "Hermes API gagal.");
-                    rphData = generateFallback(selectedSP, mode);
+                    rphData = generateFallback(formData.spItems, mode);
                     statusIndicator.textContent = 'Mod Luar Talian (Smart Fallback)';
                 }
 
@@ -974,6 +990,7 @@
                     setCachedRPH(cacheKey, rphData);
                 }
                 renderRPH(rphData, formData);
+                mathLibrary.capture(rphData, formData);
                 if (apiSuccess) {
                     statusIndicator.innerHTML = '<i data-lucide="wifi" class="w-4 h-4 text-green-600"></i> Dijana oleh Hermes AI';
                 }
@@ -994,15 +1011,17 @@
                 errorDiv.classList.remove('hidden');
                 statusIndicator.innerHTML = '<i data-lucide="wifi-off" class="w-4 h-4 text-orange-600"></i> Mod Luar Talian (Smart Fallback)';
 
-                const fallbackData = generateFallback(selectedSP, mode);
+                const fallbackData = generateFallback(formData.spItems, mode);
                 fallbackData.mode = mode;
                 renderRPH(fallbackData, formData);
+                mathLibrary.capture(fallbackData, formData);
                 resultSec.classList.remove('hidden');
                 resultSec.scrollIntoView({ behavior: 'smooth' });
             } finally {
+                mathGenerating = false;
                 btn.innerHTML = '<i data-lucide="brain-circuit" class="w-6 h-6 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3 relative z-10"></i> <span class="relative z-10">Hasilkan RPH</span>';
                 updateButtonState(); // Mengembalikan butang kepada keadaan asalnya
-                lucide.createIcons();
+                window.lucide?.createIcons();
             }
         }
 
@@ -1101,10 +1120,13 @@
             const date = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
             document.getElementById('out-tarikh').textContent = `${date} ${days[d.getDay()].toUpperCase()}`;
             
-            document.getElementById('out-tema').innerText = document.getElementById('tema').value;
-            document.getElementById('out-unit').innerText = document.getElementById('unit').value;
-            document.getElementById('out-sk').innerHTML = selectedSK.map(s => `<div class="mb-1">${s}</div>`).join('');
-            document.getElementById('out-sp').innerHTML = selectedSP.map(s => `<div class="mb-1">${s}</div>`).join('');
+            document.getElementById('out-tema').textContent = lesson.tema ?? document.getElementById('tema').value;
+            document.getElementById('out-unit').textContent = lesson.unit ?? document.getElementById('unit').value;
+            for (const [id, items] of [['out-sk',lesson.skItems ?? selectedSK],['out-sp',lesson.spItems ?? selectedSP]]) {
+                document.getElementById(id).replaceChildren(...items.map(text => {
+                    const div = document.createElement('div'); div.className = 'mb-1'; div.textContent = text; return div;
+                }));
+            }
 
             renderList('out-objektif', data.objektif);
             renderList('out-kriteria', data.kriteria);
@@ -1182,7 +1204,7 @@
                     alert(`Cache RPH Matematik telah dibersihkan. ${clearedCount} cache dipadam.`);
                     if (statusIndicator) {
                         statusIndicator.innerHTML = '<i data-lucide="trash-2" class="w-4 h-4 text-teal-600"></i> Cache RPH Matematik telah dibersihkan';
-                        if (window.lucide) window.lucide.createIcons();
+                        if (window.lucide) window.lucide?.createIcons();
                     }
                 } else {
                     alert("Tiada cache RPH Matematik untuk dibersihkan.");
@@ -1196,6 +1218,8 @@
         function confirmReset() { document.getElementById('confirm-modal').classList.remove('hidden'); }
         function closeModal() { document.getElementById('confirm-modal').classList.add('hidden'); }
         function resetForm() {
+            if (mathGenerating) { closeModal(); return; }
+            mathLibrary.clear();
             document.getElementById('tema').value = ""; handleTemaChange();
             document.getElementById('masa').value = "60 Minit";
             document.getElementById('kelas').value = '';
@@ -1462,5 +1486,166 @@
 })();
 </script>
 
+<style>
+.rph-tools { background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:14px;margin-bottom:16px }
+.rph-tools h2,.rph-tools h3 { font-weight:700;color:#134e4a }
+.rph-tools p { font-size:.86rem;color:#475569;margin:.4rem 0 }
+.rph-actions { display:flex;flex-wrap:wrap;gap:8px;margin:.6rem 0 }
+.rph-tools button { min-height:44px;border:1px solid #94a3b8;border-radius:8px;padding:.35rem .75rem;font-weight:600;color:#134e4a;background:#fff }
+.rph-tools button[data-primary] { background:#115e59;color:#fff;border-color:#115e59 }
+.rph-tools button:focus-visible { outline:2px solid #0369a1;outline-offset:2px }
+#rph-library li { border-top:1px solid #e2e8f0;padding:.65rem 0;overflow-wrap:anywhere }
+#rph-editor { position:fixed;inset:0;margin:auto;width:min(700px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;color:#1e293b }
+#rph-editor::backdrop {background:#0f172a80}
+#rph-editor label {display:grid;gap:4px;font-weight:600;margin:.55rem 0}
+#rph-editor input,#rph-editor select,#rph-editor textarea {border:1px solid #94a3b8;border-radius:6px;padding:8px;width:100%;font-weight:400}
+</style>
+<dialog id="rph-editor" class="rph-tools" aria-labelledby="rph-editor-title">
+ <form id="rph-edit-form">
+  <h2 id="rph-editor-title">Edit RPH</h2>
+  <div id="rph-edit-fields"></div><p id="rph-edit-error" role="alert"></p>
+  <div class="rph-actions"><button type="submit" data-primary>Guna perubahan</button><button type="button" id="rph-edit-cancel">Batal</button></div>
+ </form>
+</dialog>
+<script>
+const mathLibrary = (() => {
+ const $ = id => document.getElementById(id);
+ const storageKey = 'rph_matematik_library_v1';
+ const lists = {objektif:'Objektif',kriteria:'Kriteria kejayaan',induksi:'Set induksi',langkah1:'Langkah 1',langkah2:'Langkah 2',pemulihan:'Pemulihan',pengukuhan:'Pengukuhan',pengayaan:'Pengayaan',langkah3:'Langkah 3',penutup:'Penutup'};
+ const texts = {pak21:'Strategi PAK21',bbm:'Bahan bantu belajar',emk:'EMK',nilai:'Nilai',pbd:'Pentaksiran'};
+ const meta = {kelas:'Kelas',tarikh:'Tarikh PdPc',mula:'Masa mula',masa:'Tempoh PdPc'};
+ let current = null, baseline = '', duplicate = false;
+ const say = text => { $('rph-library-status').textContent = text; $('rph-work-status').textContent = text; };
+ const checked = () => [...document.querySelectorAll('#math-checklist input:checked')].map(x=>x.dataset.checkId);
+ const signature = x => JSON.stringify([x.lesson,x.data]);
+ const snapshot = () => ({...current,data:{...current.data,checklist:checked()}});
+ const dirty = () => current && !$('result-section').classList.contains('hidden') && signature(snapshot()) !== baseline;
+ const allowReplace = () => !mathGenerating && (!dirty() || confirm('Perubahan RPH ini belum disimpan. Teruskan tanpa menyimpan?'));
+ const str = v => { if (typeof v !== 'string' || v.length > 10000) throw Error('Teks RPH tidak sah atau terlalu panjang.'); return v; };
+ const lines = v => { if (!Array.isArray(v) || v.length > 100) throw Error('Senarai RPH tidak sah.'); return v.map(str); };
+ function clean(x) {
+  if (!x || typeof x !== 'object' || !x.lesson || !x.data || typeof x.id !== 'string' || !/^[\w-]{1,100}$/.test(x.id) || !Number.isFinite(x.updated)) throw Error('Rekod RPH tidak sah.');
+  const l=x.lesson,d=x.data;
+  const lesson = Object.fromEntries([...Object.keys(meta),'tema','unit','extra'].map(k=>[k,str(l[k])]));
+  const date = new Date(lesson.tarikh+'T00:00:00Z');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(lesson.tarikh) || !Number.isFinite(+date) || date.toISOString().slice(0,10)!==lesson.tarikh || (lesson.mula && !/^([01]\d|2[0-3]):[0-5]\d$/.test(lesson.mula)) || !['30 Minit','60 Minit'].includes(lesson.masa)) throw Error('Tarikh atau masa RPH tidak sah.');
+  lesson.skItems=lines(l.skItems); lesson.spItems=lines(l.spItems);
+  const unit=activeSyllabus.find(t=>t.theme===lesson.tema)?.units.find(u=>`${u.code} ${u.title}`===lesson.unit);
+  const sk=unit?.sks.filter(s=>lesson.skItems.includes(`${s.code} ${s.title}`));
+  if (!sk || sk.length!==lesson.skItems.length || !lesson.spItems.length || !lesson.spItems.every(sp=>sk.some(s=>s.sps.some(p=>`${p.code} ${p.title}`===sp)))) throw Error('Bidang, SK atau SP tidak sepadan dengan silibus Matematik.');
+  if (!['normal','terperinci'].includes(d.mode)) throw Error('Mod PdPc tidak sah.');
+  const data = {mode:d.mode};
+  for (const k of Object.keys(lists)) data[k]=lines(d[k]);
+  for (const k of Object.keys(texts)) data[k]=str(d[k]);
+  const allowed = new Set(mathChecklistOptions().map(x=>x.id));
+  data.checklist=[...new Set(lines(d.checklist).filter(id=>allowed.has(id)))];
+  return {id:x.id,updated:x.updated,lesson,data};
+ }
+ function read() {
+  const raw=localStorage.getItem(storageKey);
+  if(!raw) return [];
+  const value=JSON.parse(raw);
+  if(!Array.isArray(value)) throw Error('Pustaka tidak sah.');
+  return value.map(clean);
+ }
+ const write = records => localStorage.setItem(storageKey,JSON.stringify(records));
+ const freshId = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+ function view(x) {
+  const {lesson:l,data:d}=x;
+  $('tema').value=l.tema;handleTemaChange();$('unit').value=l.unit;handleUnitChange();
+  for(const sk of l.skItems){$('sk').value=sk;handleAddSK();}
+  for(const sp of l.spItems){$('sp-select').value=sp;handleAddSP();}
+  for(const [id,key] of [['kelas','kelas'],['masa','masa'],['masaMula','mula'],['tarikhPdpc','tarikh'],['ciriTambahan','extra']]) $(id).value=l[key];
+  $('modeRPH').value=d.mode;
+  renderRPH(d,l); current=x;
+  $('error-msg').classList.add('hidden');
+  $('result-section').classList.remove('hidden');
+ }
+ function capture(data,lesson) {
+  const d = {mode:$('container-langkah2-terbeza').classList.contains('hidden')?'normal':'terperinci'};
+  for(const k of Object.keys(lists)) d[k]=Array.isArray(data[k])?data[k].map(String):data[k]?[String(data[k])]:[];
+  for(const k of Object.keys(texts)) d[k]=String(data[k]??'');
+  d.checklist=checked();
+  current={id:'',updated:0,lesson:{kelas:lesson.kelas,masa:lesson.masa,mula:lesson.mula,tarikh:$('out-tarikh').textContent.split(' ')[0],tema:lesson.tema,unit:lesson.unit,extra:lesson.extra,skItems:lesson.skItems,spItems:lesson.spItems},data:d};
+  baseline=''; $('rph-work-status').textContent='RPH baharu · belum disimpan';
+ }
+ function refresh() {
+  const root=$('rph-library-list');root.replaceChildren();
+  try {
+   const rows=read().sort((a,b)=>b.updated-a.updated);
+   if(!rows.length){const li=document.createElement('li');li.textContent='Belum ada RPH tersimpan.';root.append(li);}
+   for(const row of rows){
+    const li=document.createElement('li'), title=document.createElement('strong'), detail=document.createElement('p');
+    title.textContent=row.lesson.unit;detail.textContent=`${row.lesson.kelas || 'Tanpa kelas'} · ${row.lesson.tarikh} · ${row.lesson.mula || row.lesson.masa}`;
+    const open=document.createElement('button');open.type='button';open.textContent='Buka';
+    open.onclick=()=>{if(!allowReplace())return;view(row);baseline=signature(snapshot());$('status-indicator').textContent='RPH tersimpan';say('RPH dibuka tanpa menjana semula.');$('rph-workbench').scrollIntoView({block:'center'});};
+    li.append(title,detail,open);root.append(li);
+   }
+  } catch {say('Pustaka tidak dapat dibaca dalam pelayar ini.');}
+ }
+ function save() {
+  if(!current || mathGenerating)return;
+  try {
+   const x=clean({...snapshot(),id:current.id||freshId(),updated:Date.now()});
+   write([x,...read().filter(r=>r.id!==x.id)]); current=x; baseline=signature(snapshot());refresh();say('RPH disimpan dalam pelayar ini.');
+  } catch(e){say(`RPH tidak dapat disimpan: ${e.message}`);}
+ }
+ function edit(asCopy) {
+  if(!current || mathGenerating)return;duplicate=asCopy;
+  $('rph-editor-title').textContent=asCopy?'Duplikasi untuk kelas lain':'Edit RPH';
+  const root=$('rph-edit-fields');root.replaceChildren();
+  const x=snapshot();
+  for(const [k,label] of Object.entries(asCopy?meta:{...meta,...lists,...texts})){
+   if(!asCopy && (x.data.mode==='normal'?['pemulihan','pengukuhan','pengayaan'].includes(k):['langkah2','pak21'].includes(k)))continue;
+   const wrap=document.createElement('label');wrap.textContent=label;
+   const input=document.createElement(k==='masa'?'select':k in meta?'input':'textarea');input.name=k;
+   if(k==='masa')for(const value of ['30 Minit','60 Minit'])input.add(new Option(value,value));
+   else if(k in meta){input.type=k==='tarikh'?'date':k==='mula'?'time':'text';input.required=k==='tarikh';}
+   else {input.rows=k in lists?3:2;input.maxLength=10000;}
+   input.value=k in meta?x.lesson[k]:k in lists?x.data[k].join('\n'):x.data[k];
+   if(k in lists){const help=document.createElement('small');help.textContent='Satu poin setiap baris';wrap.append(help);}
+   wrap.append(input);root.append(wrap);
+  }
+  $('rph-edit-error').textContent='';
+  $('rph-editor').showModal();
+ }
+ $('rph-edit-form').onsubmit=e=>{
+  e.preventDefault();const x=snapshot();x.lesson={...x.lesson};
+  for(const [k,value] of new FormData(e.currentTarget)){
+   if(k in meta)x.lesson[k]=value.trim();
+   else x.data[k]=k in lists?value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean):value.trim();
+  }
+  try { clean({...x,id:x.id||'draft'}); }
+  catch(err){$('rph-edit-error').textContent=err.message;return;}
+  if(duplicate){x.id='';x.updated=0;baseline='';$('status-indicator').textContent='Salinan RPH';}
+  view(x);$('rph-editor').close();say(duplicate?'Salinan baharu belum disimpan. Rekod asal tidak diubah.':'Perubahan digunakan pada hasil RPH. Klik Simpan RPH untuk menyimpannya.');
+ };
+ $('rph-edit-cancel').onclick=()=>$('rph-editor').close();
+ $('rph-edit').onclick=()=>edit(false);$('rph-duplicate').onclick=()=>edit(true);$('rph-save').onclick=save;
+ $('rph-export').onclick=()=>{
+  try{
+   const url=URL.createObjectURL(new Blob([JSON.stringify({format:'rph-matematik',version:1,records:read()},null,2)],{type:'application/json'}));
+   const a=document.createElement('a');a.href=url;a.download='sandaran-rph-matematik.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);say('Sandaran pustaka disediakan.');
+  }catch(e){say(`Eksport gagal: ${e.message}`);}
+ };
+ $('rph-import').onclick=()=>$('rph-import-file').click();
+ $('rph-import-file').onchange=async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file)return;
+  try{
+   if(file.size>5000000)throw Error('Fail melebihi 5 MB.');
+   const payload=JSON.parse(await file.text());
+   if(payload?.format!=='rph-matematik'||payload.version!==1||!Array.isArray(payload.records))throw Error('Bukan fail sandaran RPH Matematik.');
+   const incoming=payload.records.map(clean), rows=read();
+   const matches=new Set(rows.map(x=>signature(x)));let count=0;
+   for(const x of incoming){const key=signature(x);if(matches.has(key))continue;matches.add(key);rows.push({...x,id:freshId()});count++;}
+   write(rows);refresh();say(`${count} RPH diimport. Rekod sedia ada tidak ditindih.`);
+  }catch(err){say(`Import gagal: ${err.message}`);}
+ };
+ window.addEventListener('storage', e=>{if(e.key===storageKey)refresh();});
+ window.addEventListener('beforeunload', e=>{if(dirty()){e.preventDefault();e.returnValue='';}});
+ refresh();
+ return {capture,allowReplace,clear(){current=null;baseline='';}};
+})();
+</script>
 </body>
 </html>
