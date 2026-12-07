@@ -15,6 +15,11 @@
         body { font-family: 'Inter', sans-serif; overflow-x: hidden; -webkit-tap-highlight-color: transparent; }
         
         /* Cetakan RPH Matematik mengikut borang PDF rujukan. */
+        #math-checklist { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); gap:.85rem; margin:1rem 0; }
+        #math-checklist fieldset { min-width:0; padding:.35rem .65rem .6rem; border:1px solid #cbd5e1; border-radius:.5rem; }
+        #math-checklist legend { padding:0 .3rem; font-weight:700; font-size:.75rem; color:#115e59; }
+        #math-checklist label { display:flex; align-items:center; gap:.5rem; min-height:32px; padding:.15rem 0; font-size:.83rem; cursor:pointer; }
+        #math-checklist input { appearance:auto; accent-color:#115e59; width:1rem; height:1rem; flex:none; }
         #math-rph-print { display: none; }
         @page { size: A4 portrait; margin: 13mm 12mm; }
         @media print {
@@ -194,6 +199,7 @@
             return CACHE_PREFIX + btoa(unescape(encodeURIComponent(JSON.stringify({
                 mode,
                 masa: document.getElementById('masa').value,
+                checklistVersion: 1,
                 formData
             }))));
         }
@@ -324,7 +330,8 @@
                   </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 md:col-span-2">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 md:col-span-2">
+                    <label for="tarikhPdpc" class="block text-xs font-bold text-slate-500">Tarikh PdPc<input type="date" id="tarikhPdpc" class="block w-full p-2 mt-1 border rounded-lg text-sm"></label>
                     <div>
                         <label for="masaMula" class="block text-xs font-bold text-slate-500">Masa mula (pilihan)</label>
                         <div class="flex gap-2 items-center mt-1">
@@ -488,8 +495,11 @@
                   <div><span class="font-bold block mb-1 uppercase">BBM:</span><p id="out-bbm"></p></div>
                   <div><span class="font-bold block mb-1 uppercase">EMK:</span><p id="out-emk"></p></div>
                   <div><span class="font-bold block mb-1 uppercase">Nilai:</span><p id="out-nilai"></p></div>
-                  <div><span class="font-bold block mb-1 uppercase">PBD:</span><p data-math-pbd>Pemerhatian, Lisan, Lembaran Kerja.</p></div>
+                  <div><span class="font-bold block mb-1 uppercase">PBD:</span><p id="out-pbd"></p></div>
                 </div>
+                <h3 class="font-bold text-sm">Senarai semak PdPc</h3>
+                <p class="text-xs text-slate-600">Semak cadangan berdasarkan aktiviti RPH. Perubahan tanda turut digunakan dalam cetakan.</p>
+                <div id="math-checklist"></div>
                 <div class="border border-black p-4 mt-6 break-inside-avoid">
                   <h3 class="font-bold mb-4 text-sm md:text-base">REFLEKSI:</h3>
                   <div class="space-y-3 text-xs md:text-sm">
@@ -791,6 +801,7 @@
             const formData = {
                 kelas: document.getElementById('kelas').value.trim(),
                 masa: document.getElementById('masa').value,
+                tarikh: document.getElementById('tarikhPdpc').value,
                 mula: document.getElementById('masaMula').value,
                 tema: document.getElementById('tema').value,
                 unit: document.getElementById('unit').value,
@@ -823,6 +834,9 @@
                 
                 ${instructionText}
 
+                SENARAI SEMAK: Pilih hanya kod daripada senarai di bawah yang benar-benar disokong oleh SK/SP dan aktiviti sebenar yang anda rancangkan. Jangan pilih hanya kerana istilah muncul dalam SK, SP atau tajuk. BBB mesti digunakan, EMK mesti diterapkan, kemahiran dan strategi mesti ditunjukkan oleh aktiviti murid, dan penilaian mesti dilaksanakan dalam rancangan. Gunakan Lain-lain hanya jika ada item relevan yang tidak tersenarai. Tidak wajib memilih daripada setiap kategori; gunakan [] jika tiada. Nyatakan kaedah penilaian dalam pbd. Jangan ubah aktiviti semata-mata untuk memenuhi kotak.
+                ${mathChecklistPrompt()}
+
                 OUTPUT JSON SAHAJA:
                 {
                     "objektif": ["Obj 1", "Obj 2"],
@@ -838,7 +852,9 @@
                     "pak21": "Nama Strategi",
                     "bbm": "Senarai BBM",
                     "emk": "EMK",
-                    "nilai": "Nilai"
+                    "nilai": "Nilai",
+                    "pbd": "Kaedah pentaksiran yang benar-benar dirancang",
+                    "checklist": []
                 }
             `;
 
@@ -1071,9 +1087,10 @@
         function renderRPH(data, lesson = {
             kelas: document.getElementById('kelas').value.trim(),
             masa: document.getElementById('masa').value,
+            tarikh: document.getElementById('tarikhPdpc').value,
             mula: document.getElementById('masaMula').value
         }) {
-            const d = new Date();
+            const d = lesson.tarikh ? new Date(lesson.tarikh + 'T00:00:00') : new Date();
             const days = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
             
             const [hour, minute] = (lesson.mula || '00:00').split(':').map(Number);
@@ -1081,7 +1098,8 @@
             const pad = value => String(value).padStart(2, '0');
             document.getElementById('out-kelas').textContent = lesson.kelas || '__________________';
             document.getElementById('out-masa').textContent = lesson.mula ? `${lesson.mula} - ${pad(Math.floor(end / 60))}:${pad(end % 60)}` : lesson.masa;
-            document.getElementById('out-tarikh').innerText = d.getDate() + '/' + (d.getMonth()+1) + '/' + d.getFullYear() + ' (' + days[d.getDay()] + ')';
+            const date = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+            document.getElementById('out-tarikh').textContent = `${date} ${days[d.getDay()].toUpperCase()}`;
             
             document.getElementById('out-tema').innerText = document.getElementById('tema').value;
             document.getElementById('out-unit').innerText = document.getElementById('unit').value;
@@ -1113,18 +1131,33 @@
             document.getElementById('out-pak21-name').innerText = data.pak21;
             document.getElementById('out-bbm').innerText = data.bbm;
             document.getElementById('out-emk').innerText = data.emk;
-            document.getElementById('out-nilai').innerText = data.nilai;
+            document.getElementById('out-nilai').textContent = data.nilai ?? '';
+            document.getElementById('out-pbd').textContent = data.pbd ?? '';
+            renderMathChecklist(data, !containerTerbeza.classList.contains('hidden'));
         }
 
         function renderList(id, items) {
-            document.getElementById(id).innerHTML = items.map(i => `<li>${i}</li>`).join('');
+            const list = Array.isArray(items) ? items : [];
+            document.getElementById(id).replaceChildren(...list.map(text => {
+                const li = document.createElement('li');
+                li.textContent = text;
+                return li;
+            }));
         }
 
         function renderActivity(id, content) {
             const container = document.getElementById(id);
-            if (!content) return;
-            if (Array.isArray(content)) container.innerHTML = `<ol class="list-decimal pl-5 space-y-1">${content.map(i => `<li>${i}</li>`).join('')}</ol>`;
-            else container.innerHTML = `<p class="text-justify pl-4 border-l-4 border-teal-100">${content}</p>`;
+            const block = document.createElement(Array.isArray(content) ? 'ol' : 'p');
+            if (Array.isArray(content)) {
+                block.className = 'list-decimal pl-5 space-y-1';
+                for (const text of content) {
+                    const li = document.createElement('li'); li.textContent = text; block.append(li);
+                }
+            } else {
+                block.className = 'text-justify pl-4 border-l-4 border-teal-100';
+                block.textContent = content ?? '';
+            }
+            container.replaceChildren(block);
         }
 
         function clearRPHCache() {
@@ -1167,6 +1200,7 @@
             document.getElementById('masa').value = "60 Minit";
             document.getElementById('kelas').value = '';
             document.getElementById('masaMula').value = '';
+            document.getElementById('tarikhPdpc').value = '';
             document.getElementById('result-section').classList.add('hidden'); closeModal();
         }
         
@@ -1198,6 +1232,82 @@
             anchor.click();
         }
 
+        const mathGroups = {
+            bbm: 'BAHAN BANTU BELAJAR (BBB)', emk: 'ELEMEN MERENTAS KURIKULUM (EMK)',
+            skill: 'KEMAHIRAN ABAD KE-21', pak21: 'STRATEGI PDPC ABAD KE-21',
+            pbd: 'PENILAIAN PENGAJARAN & PEMBELAJARAN'
+        };
+        function mathChecklistOptions() {
+            return [...document.querySelectorAll('#math-rph-print [data-check-id]')].map(box => ({
+                id: box.dataset.checkId, group: box.dataset.checkId.split('-')[0],
+                label: box.nextElementSibling.textContent, terms: box.dataset.mathCheck
+            }));
+        }
+        function mathChecklistPrompt() {
+            const items = mathChecklistOptions();
+            return Object.entries(mathGroups).map(([group, title]) => title + ': ' + items.filter(item => item.group === group)
+                .map(item => item.id + '=' + item.label).join('; ')).join('\n');
+        }
+        function mathMarks(data, differentiated) {
+            const options = mathChecklistOptions();
+            // An explicitly empty array means there is no supported selection.
+            if (Array.isArray(data.checklist)) {
+                const allowed = new Set(options.map(x => x.id));
+                return new Set(data.checklist.filter(id => allowed.has(id)));
+            }
+            const normalize = x => String(x ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+            const contains = (text, phrase) => (' ' + normalize(text) + ' ').includes(' ' + normalize(phrase) + ' ');
+            const main = differentiated ? [data.pemulihan, data.pengukuhan, data.pengayaan] : [data.langkah2];
+            const active = [data.induksi, data.langkah1, ...main, data.langkah3, data.penutup].flat(2).join(' ');
+            const assess = normalize(data.langkah3);
+            const skill = [
+                ['menerangkan padanan','membentangkan','pembentangan','menjelaskan kepada rakan','berkongsi dapatan'],
+                ['membandingkan','menyelesaikan masalah','memberi alasan','mengenal pasti persamaan','menyatakan persamaan'],
+                ['dalam kumpulan','secara berkumpulan','berpasangan','bersama pasangan','secara bergilir'],
+                ['mengemukakan soalan','meneroka','menyiasat'],[],[],['mentafsir maklumat','membaca dan mentafsir data'],[],[]
+            ];
+            const evidence = {bbm:[data.bbm, active], emk:[data.emk], pak21:[main.join(' ')], pbd:[data.pbd, assess]};
+            const other = {
+                bbm: /\b(kad|pembilang|papan tulis|papan putih|pembaris|penimbang|model|kertas grid|kalendar|katalog|duit mainan|bahan maujud|kertas|buku aktiviti)\b/,
+                pak21: /^(rally robin|stesen|hands on|project based learning)$/
+            };
+            return new Set(options.filter(({id, group, label, terms}) => {
+                const n = Number(id.split('-')[1]) - 1;
+                if (group === 'skill') return (skill[n] || []).some(term => contains(active, term));
+                if (label === 'Lain-lain') {
+                    if (group === 'bbm') return other.bbm.test(normalize(data.bbm));
+                    return group === 'pak21' && !differentiated && other.pak21.test(normalize(data.pak21));
+                }
+                if (group === 'pbd' && label === 'Lisan' && /\b(soal jawab|secara lisan|secara kelas)\b/.test(assess)) return true;
+                if (group === 'pbd' && label === 'Hasil Kerja' && /\b(semak hasil kerja|menyemak hasil kerja|menilai hasil kerja)\b/.test(assess)) return true;
+                if (group === 'pak21' && !differentiated && terms.split('|').some(term => normalize(data.pak21) === normalize(term))) {
+                    if (label !== 'Think, pair, share') return true;
+                    return /\b(kongsi|berkongsi|perkongsian)\b/.test(normalize(main));
+                }
+                return (evidence[group] || []).some(text => terms.split('|').some(term => term && contains(text, term)));
+            }).map(x => x.id));
+        }
+        function renderMathChecklist(data, differentiated) {
+            const marks = mathMarks(data, differentiated);
+            const options = mathChecklistOptions();
+            const root = document.getElementById('math-checklist');
+            root.replaceChildren();
+            for (const [group, title] of Object.entries(mathGroups)) {
+                const field = document.createElement('fieldset');
+                const legend = document.createElement('legend');
+                legend.textContent = title;
+                field.append(legend);
+                for (const item of options.filter(x => x.group === group)) {
+                    const label = document.createElement('label');
+                    const input = document.createElement('input');
+                    input.type = 'checkbox'; input.dataset.checkId = item.id; input.checked = marks.has(item.id);
+                    const caption = document.createElement('span'); caption.textContent = item.label;
+                    label.append(input, caption); field.append(label);
+                }
+                root.append(field);
+            }
+        }
+
         function prepareMathPrint() {
             const print = document.getElementById('math-rph-print');
             const result = document.getElementById('result-section');
@@ -1220,24 +1330,17 @@
                 }));
             };
             for (const id of ['kelas','masa','tema','unit','sk','sp','objektif','kriteria','induksi','langkah1','langkah2','langkah3','penutup','pemulihan','pengukuhan','pengayaan','pak21-name','nilai','bbm','emk']) copy(id, 'out-' + id);
-            const [tarikh, hari] = read('out-tarikh').split(' (');
-            const [day, month, year] = tarikh.split('/');
-            print.querySelector('[data-math-copy="tarikh"]').textContent = year ? `${year}-${month.padStart(2,'0')}-${day.padStart(2,'0')}` : tarikh;
-            print.querySelector('[data-math-copy="hari"]').textContent = (hari || '').replace(/\)$/, '').toUpperCase();
+            const [tarikh, hari] = read('out-tarikh').split(' ');
+            print.querySelector('[data-math-copy="tarikh"]').textContent = tarikh;
+            print.querySelector('[data-math-copy="hari"]').textContent = hari || '';
             const terbeza = !document.getElementById('container-langkah2-terbeza').classList.contains('hidden');
             print.querySelector('[data-math-normal]').hidden = terbeza;
             print.querySelector('[data-math-terbeza]').hidden = !terbeza;
-            const normalize = value => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-            const pbd = document.getElementById('rph-content-text').querySelector('p[data-math-pbd]').textContent;
-            const details = {bbm:read('out-bbm'), emk:read('out-emk'), pak21:terbeza ? '' : read('out-pak21-name'), pbd};
-            for (const tick of print.querySelectorAll('[data-math-check]')) {
-                const [group, terms] = tick.dataset.mathCheck.split(':');
-                const assessment = !group && tick.closest('.math-print-eval');
-                const haystack = ' ' + normalize(assessment ? details.pbd : (details[group] || '')) + ' ';
-                const labels = assessment ? tick.nextElementSibling.textContent : terms;
-                tick.textContent = labels && labels.split('|').some(term => haystack.includes(' ' + normalize(term) + ' ')) ? '✓' : '';
+            const checked = new Set(Array.from(document.querySelectorAll('#math-checklist input:checked'), box => box.dataset.checkId));
+            for (const box of print.querySelectorAll('[data-check-id]')) {
+                box.textContent = checked.has(box.dataset.checkId) ? '✓' : '';
             }
-            print.querySelector('[data-math-pak21-extra]').textContent = details.pak21;
+            print.querySelector('[data-math-pak21-extra]').textContent = terbeza ? '' : read('out-pak21-name');
             print.hidden = false;
             return true;
         }
@@ -1260,7 +1363,7 @@
         </div>
         <table class="math-print-table"><colgroup><col style="width:24%"><col></colgroup><tbody><tr><th scope="row">TARIKH</th><td><div data-math-copy="tarikh"></div></td></tr><tr><th scope="row">HARI</th><td><div data-math-copy="hari"></div></td></tr><tr><th scope="row">KELAS</th><td><div data-math-copy="kelas"></div></td></tr><tr><th scope="row">MASA</th><td><div data-math-copy="masa"></div></td></tr><tr><th scope="row">BIDANG</th><td><div data-math-copy="tema"></div></td></tr><tr><th scope="row">TAJUK</th><td><div data-math-copy="unit"></div></td></tr><tr><th scope="row">STANDARD KANDUNGAN</th><td><div data-math-copy="sk"></div></td></tr><tr><th scope="row">STANDARD PEMBELAJARAN</th><td><div data-math-copy="sp"></div></td></tr><tr><th scope="row">OBJEKTIF PEMBELAJARAN</th><td>Pada akhir pembelajaran, murid dapat:<ol data-math-copy="objektif"></ol></td></tr><tr class="math-print-activities"><th scope="row">AKTIVITI</th><td><h2>AKTIVITI PdPc</h2><section><h3>Set Induksi:</h3><div data-math-copy="induksi"></div></section><section><h3>Langkah 1:</h3><div data-math-copy="langkah1"></div></section><section data-math-normal><section><h3>Langkah 2 (PAK21: <span data-math-copy="pak21-name"></span>):</h3><div data-math-copy="langkah2"></div></section></section><section data-math-terbeza hidden><h3>Langkah 2 (Pembelajaran Terbeza):</h3><div class="math-print-diff"><section><h3>Pemulihan:</h3><div data-math-copy="pemulihan"></div></section><section><h3>Pengukuhan:</h3><div data-math-copy="pengukuhan"></div></section><section><h3>Pengayaan:</h3><div data-math-copy="pengayaan"></div></section></div></section><section><h3>Langkah 3:</h3><div data-math-copy="langkah3"></div></section><section><h3>Penutup:</h3><div data-math-copy="penutup"></div></section></td></tr></tbody></table>
         <section class="math-print-page2">
-            <table class="math-print-table"><colgroup><col style="width:24%"><col style="width:24%"><col style="width:22%"><col></colgroup><tbody><tr><th scope="row">KRITERIA KEJAYAAN</th><td colspan="3">Murid dapat:<ul data-math-copy="kriteria"></ul></td></tr><tr><th scope="row">BAHAN BANTU BELAJAR (BBB)</th><td><div class="math-print-check"><span class="math-print-box" data-math-check="bbm:Buku Teks"></span><span>Buku Teks</span></div><div class="math-print-check"><span class="math-print-box" data-math-check="bbm:Lembaran|lembaran kerja"></span><span>Lembaran</span></div><div class="math-print-check"><span class="math-print-box" data-math-check="bbm:Internet/TV|internet|tv"></span><span>Internet/TV</span></div><div class="math-print-check"><span class="math-print-box" data-math-check="bbm:Modul"></span><span>Modul</span></div><div class="math-print-check"><span class="math-print-box" data-math-check="bbm:Gambar"></span><span>Gambar</span></div><div class="math-print-check"><span class="math-print-box" data-math-check="bbm:Carta"></span><span>Carta</span></div><div class="math-print-check"><span class="math-print-box" data-math-check="bbm:Lain-lain"></span><span>Lain-lain</span></div></td><th scope="row">ELEMEN MERENTAS KURIKULUM (EMK)</th><td><div class="math-print-check"><span class="math-print-box" data-math-check="emk:Sains dan Teknologi"></span><span>Sains dan Teknologi</span></div><div class="math-print-check"><span class="math-print-box" data-math-check="emk:Pendidikan Alam Sekitar|alam sekitar"></span><span>Pendidikan Alam Sekitar</span></div><div class="math-print-check"><span class="math-print-box" data-math-check="emk:Patriotisme"></span><span>Patriotisme</span></div><div class="math-print-check"><span class="math-print-box" data-math-check="emk:Keusahawanan"></span><span>Keusahawanan</span></div><div class="math-print-check"><span class="math-print-box" data-math-check="emk:Nilai Murni"></span><span>Nilai Murni</span></div><div class="math-print-check"><span class="math-print-box" data-math-check="emk:TMK|teknologi maklumat dan komunikasi"></span><span>TMK</span></div></td></tr><tr><th scope="row">KEMAHIRAN ABAD KE-21</th><td><div class="math-print-check"><span class="math-print-box" data-math-check=":"></span><span>Mahir berkomunikasi</span></div><div class="math-print-check"><span class="math-print-box" data-math-check=":"></span><span>Pemikir</span></div><div class="math-print-check"><span class="math-print-box" data-math-check=":"></span><span>Kerja Berpasukan</span></div><div class="math-print-check"><span class="math-print-box" data-math-check=":"></span><span>Bersifat ingin tahu</span></div><div class="math-print-check"><span class="math-print-box" data-math-check=":"></span><span>Berdaya tahan</span></div><div class="math-print-check"><span class="math-print-box" data-math-check=":"></span><span>Berprinsip</span></div><div class="math-print-check"><span class="math-print-box" data-math-check=":"></span><span>Bermaklumat</span></div><div class="math-print-check"><span class="math-print-box" data-math-check=":"></span><span>Penyayang</span></div><div class="math-print-check"><span class="math-print-box" data-math-check=":"></span><span>Patriotik</span></div><div class="math-print-check"><span class="math-print-box" data-math-check=":"></span><span>Lain-lain</span></div></td><th scope="row">STRATEGI PDPC ABAD KE-21</th><td><div class="math-print-check"><span class="math-print-box" data-math-check="pak21:Round table"></span><span>Round table</span></div><div class="math-print-check"><span class="math-print-box" data-math-check="pak21:Think, pair, share"></span><span>Think, pair, share</span></div><div class="math-print-check"><span class="math-print-box" data-math-check="pak21:Hot seat"></span><span>Hot seat</span></div><div class="math-print-check"><span class="math-print-box" data-math-check="pak21:Permainan|games"></span><span>Permainan</span></div><div class="math-print-check"><span class="math-print-box" data-math-check="pak21:3 stray 1 stay"></span><span>3 stray 1 stay</span></div><div class="math-print-check"><span class="math-print-box" data-math-check="pak21:Peta i-Think"></span><span>Peta i-Think</span></div><div class="math-print-check"><span class="math-print-box" data-math-check="pak21:Main Peranan|role play"></span><span>Main Peranan</span></div><div class="math-print-check"><span class="math-print-box" data-math-check="pak21:Deklamasi sajak/nyanyian"></span><span>Deklamasi sajak/nyanyian</span></div><div class="math-print-check"><span class="math-print-box" data-math-check="pak21:Gallery walk|galeri jelajah"></span><span>Gallery walk</span></div><div class="math-print-check"><span class="math-print-box" data-math-check="pak21:Lain-lain"></span><span>Lain-lain</span></div></td></tr><tr><th scope="row">PENILAIAN PENGAJARAN &amp; PEMBELAJARAN</th><td colspan="3"><div class="math-print-eval"><div><div class="math-print-check"><span class="math-print-box" data-math-check=":"></span><span>Lembaran Kerja</span></div><div class="math-print-check"><span class="math-print-box" data-math-check=":"></span><span>Tugasan</span></div><div class="math-print-check"><span class="math-print-box" data-math-check=":"></span><span>Drama</span></div><div class="math-print-check"><span class="math-print-box" data-math-check=":"></span><span>Pemerhatian</span></div></div><div><div class="math-print-check"><span class="math-print-box" data-math-check=":"></span><span>Hasil Kerja</span></div><div class="math-print-check"><span class="math-print-box" data-math-check=":"></span><span>Projek</span></div><div class="math-print-check"><span class="math-print-box" data-math-check=":"></span><span>Lisan</span></div><div class="math-print-check"><span class="math-print-box" data-math-check=":"></span><span>Kuiz</span></div></div><div><div class="math-print-check"><span class="math-print-box" data-math-check=":"></span><span>Lain-lain</span></div></div></div><div class="math-print-notes"><strong>BBB:</strong> <span data-math-copy="bbm"></span><br><strong>EMK:</strong> <span data-math-copy="emk"></span><br><strong>Nilai:</strong> <span data-math-copy="nilai"></span><br><strong>Strategi:</strong> <span data-math-pak21-extra></span></div></td></tr><tr><th scope="row">REFLEKSI</th><td colspan="3"><div>____/_____ murid dapat mencapai standard yang ditetapkan.</div><div>____/_____ murid boleh melengkapkan latihan yang diberikan.</div><div>____/_____ murid memerlukan latihan lanjut dan bimbingan guru.</div><div>Pelajaran tidak dapat dijalankan dan akan diteruskan pada hari berikutnya kerana ____________________.</div></td></tr></tbody></table>
+            <table class="math-print-table"><colgroup><col style="width:24%"><col style="width:24%"><col style="width:22%"><col></colgroup><tbody><tr><th scope="row">KRITERIA KEJAYAAN</th><td colspan="3">Murid dapat:<ul data-math-copy="kriteria"></ul></td></tr><tr><th scope="row">BAHAN BANTU BELAJAR (BBB)</th><td><div class="math-print-check"><span class="math-print-box" data-check-id="bbm-1" data-math-check="buku teks"></span><span>Buku Teks</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="bbm-2" data-math-check="lembaran kerja"></span><span>Lembaran</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="bbm-3" data-math-check="Internet/TV|internet|tv"></span><span>Internet/TV</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="bbm-4" data-math-check="Modul"></span><span>Modul</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="bbm-5" data-math-check="Gambar"></span><span>Gambar</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="bbm-6" data-math-check="Carta"></span><span>Carta</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="bbm-7" data-math-check="Lain-lain"></span><span>Lain-lain</span></div></td><th scope="row">ELEMEN MERENTAS KURIKULUM (EMK)</th><td><div class="math-print-check"><span class="math-print-box" data-check-id="emk-1" data-math-check="Sains dan Teknologi"></span><span>Sains dan Teknologi</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="emk-2" data-math-check="Pendidikan Alam Sekitar|alam sekitar"></span><span>Pendidikan Alam Sekitar</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="emk-3" data-math-check="Patriotisme"></span><span>Patriotisme</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="emk-4" data-math-check="Keusahawanan"></span><span>Keusahawanan</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="emk-5" data-math-check="Nilai Murni"></span><span>Nilai Murni</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="emk-6" data-math-check="TMK|teknologi maklumat dan komunikasi"></span><span>TMK</span></div></td></tr><tr><th scope="row">KEMAHIRAN ABAD KE-21</th><td><div class="math-print-check"><span class="math-print-box" data-check-id="skill-1" data-math-check="Mahir berkomunikasi"></span><span>Mahir berkomunikasi</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="skill-2" data-math-check=""></span><span>Pemikir</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="skill-3" data-math-check="Kerja Berpasukan"></span><span>Kerja Berpasukan</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="skill-4" data-math-check="Bersifat ingin tahu"></span><span>Bersifat ingin tahu</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="skill-5" data-math-check="Berdaya tahan"></span><span>Berdaya tahan</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="skill-6" data-math-check="Berprinsip"></span><span>Berprinsip</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="skill-7" data-math-check="Bermaklumat"></span><span>Bermaklumat</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="skill-8" data-math-check="Penyayang"></span><span>Penyayang</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="skill-9" data-math-check="Patriotik"></span><span>Patriotik</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="skill-10" data-math-check="Lain-lain"></span><span>Lain-lain</span></div></td><th scope="row">STRATEGI PDPC ABAD KE-21</th><td><div class="math-print-check"><span class="math-print-box" data-check-id="pak21-1" data-math-check="round table"></span><span>Round table</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="pak21-2" data-math-check="think pair share|fikir pasangan kongsi|fikir pasang kongsi"></span><span>Think, pair, share</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="pak21-3" data-math-check="Hot seat"></span><span>Hot seat</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="pak21-4" data-math-check="Permainan|games"></span><span>Permainan</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="pak21-5" data-math-check="3 stray 1 stay|three stray one stay"></span><span>3 stray 1 stay</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="pak21-6" data-math-check="peta i think|i think"></span><span>Peta i-Think</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="pak21-7" data-math-check="Main Peranan|role play"></span><span>Main Peranan</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="pak21-8" data-math-check="deklamasi sajak|nyanyian"></span><span>Deklamasi sajak/nyanyian</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="pak21-9" data-math-check="gallery walk|galeri jelajah|jelajah galeri"></span><span>Gallery walk</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="pak21-10" data-math-check="Lain-lain"></span><span>Lain-lain</span></div></td></tr><tr><th scope="row">PENILAIAN PENGAJARAN &amp; PEMBELAJARAN</th><td colspan="3"><div class="math-print-eval"><div><div class="math-print-check"><span class="math-print-box" data-check-id="pbd-1" data-math-check="lembaran kerja"></span><span>Lembaran Kerja</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="pbd-2" data-math-check="Tugasan"></span><span>Tugasan</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="pbd-3" data-math-check="drama|lakonan"></span><span>Drama</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="pbd-4" data-math-check="pemerhatian|guru memerhati|guru memantau"></span><span>Pemerhatian</span></div></div><div><div class="math-print-check"><span class="math-print-box" data-check-id="pbd-5" data-math-check="Hasil Kerja"></span><span>Hasil Kerja</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="pbd-6" data-math-check="projek"></span><span>Projek</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="pbd-7" data-math-check="lisan|soal jawab"></span><span>Lisan</span></div><div class="math-print-check"><span class="math-print-box" data-check-id="pbd-8" data-math-check="Kuiz"></span><span>Kuiz</span></div></div><div><div class="math-print-check"><span class="math-print-box" data-check-id="pbd-9" data-math-check="Lain-lain"></span><span>Lain-lain</span></div></div></div><div class="math-print-notes"><strong>BBB:</strong> <span data-math-copy="bbm"></span><br><strong>EMK:</strong> <span data-math-copy="emk"></span><br><strong>Nilai:</strong> <span data-math-copy="nilai"></span><br><strong>Strategi:</strong> <span data-math-pak21-extra></span></div></td></tr><tr><th scope="row">REFLEKSI</th><td colspan="3"><div>____/_____ murid dapat mencapai standard yang ditetapkan.</div><div>____/_____ murid boleh melengkapkan latihan yang diberikan.</div><div>____/_____ murid memerlukan latihan lanjut dan bimbingan guru.</div><div>Pelajaran tidak dapat dijalankan dan akan diteruskan pada hari berikutnya kerana ____________________.</div></td></tr></tbody></table>
             <div class="math-print-sign"><div>Disediakan oleh,<div class="math-print-line">(SAYID ADNAN BIN SAYID JAAFAR)</div></div><div>Disemak oleh,<div class="math-print-line">(&emsp;&emsp;&emsp;&emsp;)</div></div><div>Disahkan oleh,<div class="math-print-line">(&emsp;&emsp;&emsp;&emsp;)</div></div></div>
         </section>
     </article>
