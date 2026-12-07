@@ -168,6 +168,13 @@
 }
 </style>
 
+<style>
+#rph-library > summary { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.35rem .75rem; min-height:44px; cursor:pointer; font-weight:700; color:#134e4a; list-style:none }
+#rph-library > summary::-webkit-details-marker { display:none }
+#rph-library > summary:focus-visible { outline:2px solid currentColor; outline-offset:3px; border-radius:4px }
+#rph-library > summary .rph-show-label, #rph-library > summary .rph-hide-label { font-size:.82rem; font-weight:600; text-decoration:underline; text-underline-offset:.18em }
+#rph-library:not([open]) > summary .rph-hide-label, #rph-library[open] > summary .rph-show-label { display:none }
+</style>
 </head>
 <body class="bg-teal-50 text-slate-800 pb-20 relative">
 
@@ -282,14 +289,14 @@
 
     <main class="max-w-5xl mx-auto p-3 md:p-8 relative z-10">
         
-        <aside id="rph-library" class="rph-tools" aria-labelledby="rph-library-title">
-          <h2 id="rph-library-title">RPH Tersimpan</h2>
+        <details id="rph-library" class="rph-tools" aria-labelledby="rph-library-title">
+ <summary><span id="rph-library-title">RPH Tersimpan</span><span class="rph-show-label" aria-hidden="true">Tunjuk</span><span class="rph-hide-label" aria-hidden="true">Sembunyi</span></summary>
           <p>Disimpan dalam pelayar ini. Eksport sandaran untuk pindah ke pelayar lain.</p>
           <div class="rph-actions"><button type="button" id="rph-export">Eksport sandaran</button><button type="button" id="rph-import">Import sandaran</button></div>
           <input id="rph-import-file" type="file" accept=".json,application/json" hidden>
           <p id="rph-library-status" role="status"></p>
           <ul id="rph-library-list"></ul>
-        </aside>
+        </details>
         <!-- INPUT SECTION -->
         <section id="input-section" class="bg-white/95 backdrop-blur-sm rounded-xl md:rounded-2xl shadow-lg border border-slate-200/60 p-4 md:p-8 mb-8 no-print relative overflow-hidden ring-1 ring-slate-900/5">
             
@@ -1569,6 +1576,17 @@ const mathLibrary = (() => {
   current={id:'',updated:0,lesson:{kelas:lesson.kelas,masa:lesson.masa,mula:lesson.mula,tarikh:$('out-tarikh').textContent.split(' ')[0],tema:lesson.tema,unit:lesson.unit,extra:lesson.extra,skItems:lesson.skItems,spItems:lesson.spItems},data:d};
   baseline=''; $('rph-work-status').textContent='RPH baharu · belum disimpan';
  }
+ function openRecord(row) {
+  if(!allowReplace())return;
+  try {view(row);baseline=signature(snapshot());$('status-indicator').textContent='RPH tersimpan';say('RPH dibuka tanpa menjana semula.');$('rph-workbench').scrollIntoView({block:'center'});}
+  catch {say('RPH tersimpan tidak dapat dibuka.');}
+ }
+ window.addEventListener('load',()=>{
+  const id=new URLSearchParams(location.search).get('rph');
+  if(!id)return;
+  try {const row=read().find(r=>r.id===id);if(row)openRecord(row);else say('RPH tidak ditemui dalam pelayar ini.');}
+  catch {say('Pustaka tidak dapat dibaca dalam pelayar ini.');}
+ });
  function refresh() {
   const root=$('rph-library-list');root.replaceChildren();
   try {
@@ -1578,7 +1596,7 @@ const mathLibrary = (() => {
     const li=document.createElement('li'), title=document.createElement('strong'), detail=document.createElement('p');
     title.textContent=row.lesson.unit;detail.textContent=`${row.lesson.kelas || 'Tanpa kelas'} · ${row.lesson.tarikh} · ${row.lesson.mula || row.lesson.masa}`;
     const open=document.createElement('button');open.type='button';open.textContent='Buka';
-    open.onclick=()=>{if(!allowReplace())return;view(row);baseline=signature(snapshot());$('status-indicator').textContent='RPH tersimpan';say('RPH dibuka tanpa menjana semula.');$('rph-workbench').scrollIntoView({block:'center'});};
+         open.onclick=()=>openRecord(row);
     li.append(title,detail,open);root.append(li);
    }
   } catch {say('Pustaka tidak dapat dibaca dalam pelayar ini.');}
@@ -1644,7 +1662,19 @@ const mathLibrary = (() => {
  window.addEventListener('storage', e=>{if(e.key===storageKey)refresh();});
  window.addEventListener('beforeunload', e=>{if(dirty()){e.preventDefault();e.returnValue='';}});
  refresh();
- return {capture,allowReplace,clear(){current=null;baseline='';}};
+   window.renderWeeklyRPH = id => {
+   if (window.parent === window || !/^[\w-]{1,100}$/.test(id)) throw Error('Permintaan cetakan tidak sah.');
+   const row=read().find(entry=>entry.id===id);
+   if(!row)throw Error('Rekod tidak ditemui.');
+   view(row); if(!prepareMathPrint())throw Error('Cetakan Matematik tidak tersedia.');const source=$('math-rph-print');
+   const copy=source.cloneNode(true);
+   copy.removeAttribute('id');copy.hidden=false;
+   for(const e of copy.querySelectorAll('[id],[contenteditable],[for]')){e.removeAttribute('id');e.removeAttribute('contenteditable');e.removeAttribute('for');}
+   const sourceChecks=source.querySelectorAll('input[type=checkbox]');
+   copy.querySelectorAll('input[type=checkbox]').forEach((box,i)=>box.toggleAttribute('checked',sourceChecks[i].checked));
+   return copy;
+  };
+  return {capture,allowReplace,clear(){current=null;baseline='';}};
 })();
 </script>
 </body>
