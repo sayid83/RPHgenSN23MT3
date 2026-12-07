@@ -1645,6 +1645,17 @@ const sainsLibrary = (() => {
   current={id:'',updated:0,refleksi:'',lesson:{tahun:lesson.tahun,kelas:lesson.kelas,masa:lesson.masa,mula:lesson.mula,tarikh:$('out-tarikh').textContent.split(' ')[0],tema:lesson.tema,unit:lesson.unit,extra:lesson.extra,skItems:lesson.skItems,spItems:lesson.spItems},data:d};
   baseline=''; $('rph-work-status').textContent='RPH baharu · belum disimpan';
  }
+ function openRecord(row) {
+  if(!allowReplace())return;
+  try {view(row);baseline=signature(snapshot());$('status-indicator').textContent='RPH tersimpan';say('RPH dibuka tanpa menjana semula.');$('rph-workbench').scrollIntoView({block:'center'});}
+  catch {say('RPH tersimpan tidak dapat dibuka.');}
+ }
+ window.addEventListener('load',()=>{
+  const id=new URLSearchParams(location.search).get('rph');
+  if(!id)return;
+  try {const row=read().find(r=>r.id===id);if(row)openRecord(row);else say('RPH tidak ditemui dalam pelayar ini.');}
+  catch {say('Pustaka tidak dapat dibaca dalam pelayar ini.');}
+ });
  function refresh() {
   const root=$('rph-library-list');root.replaceChildren();
   try {
@@ -1654,7 +1665,7 @@ const sainsLibrary = (() => {
     const li=document.createElement('li'), title=document.createElement('strong'), detail=document.createElement('p');
     title.textContent=row.lesson.unit;detail.textContent=`Tahun ${row.lesson.tahun.slice(-1)} · ${row.lesson.kelas || 'Tanpa kelas'} · ${row.lesson.tarikh} · ${row.lesson.mula || row.lesson.masa}`;
     const open=document.createElement('button');open.type='button';open.textContent='Buka';
-    open.onclick=()=>{if(!allowReplace())return;view(row);baseline=signature(snapshot());$('status-indicator').textContent='RPH tersimpan';say('RPH dibuka tanpa menjana semula.');$('rph-workbench').scrollIntoView({block:'center'});};
+         open.onclick=()=>openRecord(row);
     li.append(title,detail,open);root.append(li);
    }
   } catch {say('Pustaka tidak dapat dibaca dalam pelayar ini.');}
@@ -1720,7 +1731,19 @@ const sainsLibrary = (() => {
  window.addEventListener('storage', e=>{if(e.key===storageKey)refresh();});
  window.addEventListener('beforeunload', e=>{if(dirty()){e.preventDefault();e.returnValue='';}});
  refresh();
- return {capture,allowReplace,clear(){current=null;baseline='';}};
+   window.renderWeeklyRPH = id => {
+   if (window.parent === window || !/^[\w-]{1,100}$/.test(id)) throw Error('Permintaan cetakan tidak sah.');
+   const row=read().find(entry=>entry.id===id);
+   if(!row)throw Error('Rekod tidak ditemui.');
+   view(row); const source=$('rph-content-text');
+   const copy=source.cloneNode(true);
+   copy.removeAttribute('id');copy.hidden=false;
+   for(const e of copy.querySelectorAll('[id],[contenteditable],[for]')){e.removeAttribute('id');e.removeAttribute('contenteditable');e.removeAttribute('for');}
+   const sourceChecks=source.querySelectorAll('input[type=checkbox]');
+   copy.querySelectorAll('input[type=checkbox]').forEach((box,i)=>box.toggleAttribute('checked',sourceChecks[i].checked));
+   return copy;
+  };
+  return {capture,allowReplace,clear(){current=null;baseline='';}};
 })();
 </script>
 </body>
