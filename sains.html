@@ -208,6 +208,7 @@
         function getRPHCacheKey(formData, mode) {
             return CACHE_PREFIX + btoa(unescape(encodeURIComponent(JSON.stringify({
                 mode,
+                checklistVersion: 1,
                 tahun: document.getElementById('tahunSelect').value,
                 formData
             }))));
@@ -1040,6 +1041,9 @@
 
                 ${instructionText}
 
+                Untuk senarai semak, pilih kod yang benar-benar disokong oleh SK/SP terpilih dan aktiviti RPH yang ditulis. Jangan ubah atau tambah aktiviti semata-mata untuk memenuhi kotak. Jika tiada bukti untuk sesuatu kategori, biarkan tanpa pilihan. Jangan tandakan TP murid atau sebab penangguhan. Jangan gunakan kod selain daripada senarai di bawah.
+                ${rphChecklistOptions().map(({label, items}) => label + ': ' + items.map(({id, choice}) => id + '=' + choice).join('; ')).join('\n                ')}
+
                 OUTPUT JSON SAHAJA. Jangan gunakan Markdown atau code fence.
                 {
                     "objektif": ["Obj 1", "Obj 2"],
@@ -1057,7 +1061,8 @@
                     "emk": "EMK",
                     "nilai": "Nilai",
                     "kbat": "Penerangan KBAT yang spesifik",
-                    "pbd": "Kaedah PBD yang spesifik dan boleh dilaksanakan"
+                    "pbd": "Kaedah PBD yang spesifik dan boleh dilaksanakan",
+                    "checklist": ["kod pilihan sahaja daripada senarai; jika tiada, pulangkan tatasusunan kosong"]
                 }
             `;
 
@@ -1245,21 +1250,34 @@
             return option !== 'Lain-lain' && [label, ...(aliases[label] || [])].some(term => text.includes(' ' + term + ' '));
         };
 
+        function rphChecklistOptions() {
+            return rphBands.flatMap(([, groups], bandIndex) => groups.flatMap(([label, choices], groupIndex) => {
+                if (label === 'TAHAP PENGUASAAN (PBD)' || label === 'CATATAN:') return [];
+                return [{label, items: choices.split('|').map((choice, choiceIndex) => ({
+                    choice,
+                    id: `${bandIndex + 1}.${groupIndex + 1}.${choiceIndex + 1}`
+                })).filter(({choice}) => choice !== 'Lain-lain')}];
+            }));
+        }
+
         function renderChecklist(data, mode) {
+            const allowed = new Set(rphChecklistOptions().flatMap(({items}) => items.map(({id}) => id)));
+            const ai = Array.isArray(data.checklist) ? new Set(data.checklist.filter(id => allowed.has(id))) : null;
             const root = document.getElementById('rph-checklists');
             root.replaceChildren();
-            for (const [widths, groups] of rphBands) {
+            for (const [bandIndex, [widths, groups]] of rphBands.entries()) {
                 const band = document.createElement('div');
                 band.className = 'rph-band';
                 band.style.setProperty('--cols', widths);
-                for (const [title, choices, key, note] of groups) {
+                for (const [groupIndex, [title, choices, key, note]] of groups.entries()) {
                     const group = document.createElement('section'); group.className = 'rph-group';
                     const heading = document.createElement('h3'); heading.textContent = title; group.append(heading);
                     if (note) { const line = document.createElement('p'); line.textContent = note; group.append(line); }
-                    for (const choice of choices.split('|')) {
+                    for (const [choiceIndex, choice] of choices.split('|').entries()) {
                         const label = document.createElement('label'); label.className = 'rph-check';
                         const input = document.createElement('input'); input.type = 'checkbox';
-                        input.checked = Boolean(key && !(key === 'pak21' && mode === 'terperinci') && rphMatch(data[key], choice));
+                        const id = `${bandIndex + 1}.${groupIndex + 1}.${choiceIndex + 1}`;
+                        input.checked = ai ? ai.has(id) : Boolean(key && !(key === 'pak21' && mode === 'terperinci') && rphMatch(data[key], choice));
                         const box = document.createElement('span'); box.className = 'rph-box'; box.setAttribute('aria-hidden', 'true');
                         const caption = document.createElement('span'); caption.textContent = choice;
                         label.append(input, box, caption); group.append(label);
