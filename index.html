@@ -172,8 +172,100 @@ iframe{display:block;width:100%;border:0;min-height:calc(100vh - 190px)}
 .weekly-row small{display:block;color:#475569}.weekly-time{font-variant-numeric:tabular-nums}
 @media(max-width:650px){.weekly-row{grid-template-columns:1fr auto}.weekly-details{grid-column:1 / -1;grid-row:2}}
 </style>
+<style>
+#weekly-print-packet{display:none}
+#weekly-print-dialog{position:fixed;inset:0;margin:auto;width:min(440px,calc(100% - 24px));padding:20px;border:1px solid #94a3b8;border-radius:12px;background:#fff;color:#1e293b}
+#weekly-print-dialog::backdrop{background:#0f172a80}
+#weekly-print-dialog h2{font-weight:700;font-size:1.15rem;margin-bottom:8px}
+#weekly-print-dialog p{margin:8px 0}
+#weekly-print-dialog button,#weekly-rph #weekly-print{min-height:44px;background:#115e59;color:white;padding:8px 12px;border-radius:7px;border:1px solid #115e59}
+#weekly-rph #weekly-print:disabled{opacity:.55;cursor:wait}
+#weekly-print-dialog #weekly-print-cancel{background:white;color:#115e59}
+@page weeklyScience {size:A4 portrait;margin:14mm 11mm}
+@page weeklyMath {size:A4 portrait;margin:13mm 12mm}
+@media print{
+ body:has(#weekly-print-packet > article) {margin:0!important;padding:0!important;background:white!important;color:#111!important;overflow:visible!important}
+ body:has(#weekly-print-packet > article) > :not(#weekly-print-packet){display:none!important}
+ body:has(#weekly-print-packet > article) #weekly-print-packet{display:block!important}
+ #weekly-print-dialog::backdrop{display:none!important}
+ .weekly-print-lesson + .weekly-print-lesson {break-before:page}
+ .weekly-print-sains{page:weeklyScience}
+ .weekly-print-matematik{page:weeklyMath;font:10pt/1.25 Arial,sans-serif;color:#111;print-color-adjust:exact;-webkit-print-color-adjust:exact;overflow-wrap:anywhere}
+ #weekly-print-packet [hidden]{display:none!important}
+ #weekly-print-packet *,#weekly-print-packet *::before,#weekly-print-packet *::after{box-sizing:border-box}
+ #weekly-print-packet h1,#weekly-print-packet h2,#weekly-print-packet h3,#weekly-print-packet h4,#weekly-print-packet p{margin:0}
+ #weekly-print-packet img{display:block;max-width:100%;height:auto}
+.rph-sheet { box-sizing:border-box; width:210mm; max-width:100%; min-height:297mm; margin:0 auto 18px; padding:14mm 11mm; color:#111; background:#fff; box-shadow:0 2px 12px #0002; font:10pt/1.28 Arial,sans-serif; overflow-wrap:anywhere }
+.rph-head { display:grid; grid-template-columns:30mm minmax(0,1fr) 30mm; align-items:center; text-align:center; min-height:20mm; margin-bottom:6mm }
+.rph-head img { width:29mm; max-width:100%; height:auto; justify-self:start }
+.rph-head img:last-child { width:17mm; justify-self:end }
+.rph-head h2 { font-size:15pt; font-weight:700; line-height:1.2 }
+.rph-head p { font-size:12pt; font-weight:700 }
+.rph-sheet table { border-collapse:collapse; width:100%; table-layout:fixed }
+.rph-main th,.rph-main td,.rph-sign td { border:1px solid #252525; padding:1.15mm 1.6mm }
+.rph-main th { background:#ddd; width:26%; text-align:left; vertical-align:middle; font-weight:700 }
+.rph-main td { vertical-align:top }
+.rph-main ol,.rph-main ul { padding-left:5.5mm; margin:.45mm 0; list-style:decimal }
+.rph-main ul { list-style:disc }
+.rph-main li { orphans:2; widows:2 }
+.rph-activity { margin-top:1.35mm }
+.rph-activity h4 { color:#c40000; font-weight:bold; break-after:avoid }
+.rph-terbeza { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1mm }
+.rph-terbeza > div { border:1px solid #aaa; padding:1mm }
+.rph-band { display:grid; grid-template-columns:var(--cols); border-left:1px solid #333; border-top:1px solid #333 }
+.rph-group { min-width:0; border-right:1px solid #333; padding-bottom:1.2mm }
+.rph-group h3,.rph-strip { font-weight:700; background:#d0d0d0; padding:1mm 1.2mm; border-bottom:1px solid #333 }
+.rph-group h3 { min-height:8mm; display:flex; align-items:center; line-height:1.12 }
+.rph-group p { margin:1mm 1.2mm 0 }
+.rph-check { display:flex; gap:1mm; align-items:flex-start; padding:.55mm 1mm; cursor:pointer }
+.rph-check input { appearance:none; position:absolute; width:1px; height:1px; opacity:0 }
+.rph-box { flex:0 0 2.6mm; height:2.6mm; margin-top:.1mm; border:1px solid #333; display:grid; place-items:center; line-height:1 }
+.rph-check input:checked + .rph-box::after { content:'✓'; font:700 8.5pt/1 'Segoe UI Symbol',sans-serif }
+.rph-check input:focus-visible + .rph-box { outline:2px solid #1356a4; outline-offset:1px }
+.rph-support { font-size:8pt; line-height:1.22 }
+.rph-strip,.rph-reflection,.rph-extra { border-left:1px solid #333; border-right:1px solid #333; border-top:1px solid #333 }
+.rph-reflection { white-space:pre-wrap; border-top:0; padding:1mm 1.3mm; min-height:13mm }
+.rph-extra { padding:1mm 1.3mm; white-space:pre-wrap }
+.rph-sign td { width:33.33%; vertical-align:top }
+.rph-sign div { text-align:center; padding-top:4mm }
+.weekly-print-sains [hidden] { display:none !important }
+ .rph-sheet { width:auto; max-width:none; min-height:0; padding:0; margin:0; box-shadow:none; print-color-adjust:exact; -webkit-print-color-adjust:exact }
+ .rph-support { break-before:page }
+ .rph-main tr:not(:last-child),.rph-band,.rph-sign,.rph-terbeza>div { break-inside:avoid }
+            .math-print-header { display: grid; grid-template-columns: 22mm 1fr 22mm; align-items: center; text-align: center; margin-bottom: 4mm; }
+            .math-print-header img { width: 16mm; margin: auto; }
+            .math-print-header h1 { font: bold 14pt/1.22 Arial, sans-serif; margin: 0; }
+            .math-print-page2 { break-before: page; }
+            .math-print-table { border-collapse: collapse; table-layout: fixed; width: 100%; }
+            .math-print-table th, .math-print-table td { border: .75pt solid #222; padding: 1.3mm 1.7mm; vertical-align: top; }
+            .math-print-table th { background: #dedede; font-weight: bold; text-align: left; }
+            .math-print-table tr:not(.math-print-activities) { break-inside: avoid; }
+            .math-print-table h2 { font-size: inherit; font-weight: bold; margin: 0 0 1mm; }
+            .math-print-table h3 { font-size: inherit; font-weight: bold; color: #115e59; margin: 1.5mm 0 .4mm; break-after: avoid; }
+            .math-print-table ol, .math-print-table ul { padding-left: 5mm; margin: .5mm 0; }
+            .math-print-table ol { list-style: decimal; }
+            .math-print-table ul { list-style: disc; }
+            .math-print-table li { orphans: 2; widows: 2; }
+            .math-print-diff { margin-left: 2mm; }
+            .math-print-check { display: flex; gap: 1.3mm; align-items: baseline; margin: .6mm 0; }
+            .math-print-box { flex: 0 0 2.7mm; height: 2.7mm; border: .65pt solid #222; display: inline-grid; place-items: center; font: bold 8pt/1 'Segoe UI Symbol', sans-serif; }
+            .math-print-eval, .math-print-sign { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 2mm; }
+            .math-print-notes { font-size: 9pt; }
+            .math-print-sign { margin-top: 10mm; break-inside: avoid; font-size: 9pt; }
+            .math-print-line { margin-top: 7mm; border-top: .75pt solid #222; padding-top: 1mm; }
+}
+</style>
 </head>
 <body>
+<div id="weekly-print-packet" aria-hidden="true"></div>
+<dialog id="weekly-print-dialog" aria-labelledby="weekly-print-title">
+ <h2 id="weekly-print-title">Cetak Mingguan / Simpan PDF</h2>
+ <p data-print-summary></p>
+ <p>Dalam pratonton cetak, pilih <strong>Save as PDF</strong> dan matikan <strong>Headers and footers</strong>.</p>
+ <button type="button" id="weekly-print-confirm">Buka pratonton cetak</button>
+ <button type="button" id="weekly-print-cancel">Tutup</button>
+</dialog>
+
   <header class="hero">
     <div class="hero-inner">
       <div class="brand">
@@ -233,6 +325,11 @@ iframe{display:block;width:100%;border:0;min-height:calc(100vh - 190px)}
   <label>Kelas<select id="weekly-class"><option value="">Semua kelas</option></select></label>
   <label>Status<select id="weekly-status"><option value="">Semua status</option><option>Draf</option><option>Sedia</option><option>Selesai</option><option>Tangguh</option></select></label>
  </div>
+ <div class="weekly-controls">
+  <label>Skop cetakan<select id="weekly-print-scope"><option value="filtered">Ikut tapisan semasa</option><option value="all">Semua RPH dalam minggu dipilih</option></select></label>
+  <button type="button" id="weekly-print">Cetak Mingguan / Simpan PDF</button>
+ </div>
+ <p id="weekly-print-status" role="status"></p>
  <p id="weekly-summary" role="status"></p>
  <div id="weekly-list"></div>
  <p id="weekly-warning" role="alert"></p>
@@ -275,10 +372,18 @@ iframe{display:block;width:100%;border:0;min-height:calc(100vh - 190px)}
   if([...sel.options].some(o=>o.value===old))sel.value=old;
   render();
  }
- function render(){
+ function weekBounds(){
   if(!validDate($('date').value))$('date').value=today();
-  const ref=date($('date').value), start=move(ref,-((ref.getUTCDay()+6)%7)), end=move(start,6);
-  const selected=rows.filter(r=>r.l.tarikh>=iso(start)&&r.l.tarikh<=iso(end)&&(!$('subject').value||r.subject===$('subject').value)&&(!$('class').value||r.l.kelas===$('class').value)&&(!$('status').value||statusOf(r)===$('status').value)).sort((a,b)=>a.l.tarikh.localeCompare(b.l.tarikh)||(a.l.mula||'99').localeCompare(b.l.mula||'99')||a.l.kelas.localeCompare(b.l.kelas,'ms'));
+  const ref=date($('date').value),start=move(ref,-((ref.getUTCDay()+6)%7));
+  return [start,move(start,6)];
+ }
+ function weekRows(filtered){
+  const [start,end]=weekBounds();
+  return rows.filter(r=>r.l.tarikh>=iso(start)&&r.l.tarikh<=iso(end)&&(!filtered || ((!$('subject').value||r.subject===$('subject').value)&&(!$('class').value||r.l.kelas===$('class').value)&&(!$('status').value||statusOf(r)===$('status').value)))).sort((a,b)=>a.l.tarikh.localeCompare(b.l.tarikh)||(a.l.mula||'99').localeCompare(b.l.mula||'99')||a.l.kelas.localeCompare(b.l.kelas,'ms'));
+ }
+ function render(){
+  const [start,end]=weekBounds();
+  const selected=weekRows(true);
   const brief={day:'numeric',month:'short',year:'numeric'};
   $('summary').textContent=`${fmt(start,brief)} – ${fmt(end,brief)} · ${selected.length} RPH`;
   const list=$('list');list.replaceChildren();
@@ -304,6 +409,61 @@ iframe{display:block;width:100%;border:0;min-height:calc(100vh - 190px)}
  for(const [id,offset] of [['prev',-7],['next',7]])$(id).onclick=()=>{$('date').value=iso(move(date(validDate($('date').value)?$('date').value:today()),offset));render();};
  $('today').onclick=()=>{$('date').value=today();render();};
  addEventListener('storage',e=>{if(!e.key||e.key===statusKey||Object.values(stores).includes(e.key))load();});
+ let preparing=false;
+ const dialog=$('print-dialog'), packet=$('print-packet'), launch=$('print');
+ async function printFrame(app){
+  const frame=document.createElement('iframe');
+  frame.hidden=true;frame.title='Penyedia cetakan RPH';
+  return new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>{frame.remove();reject(Error('Halaman '+app+' mengambil masa terlalu lama.'));},20000);
+   frame.onload=()=>{
+    clearTimeout(timer);
+    try {
+     if(typeof frame.contentWindow?.renderWeeklyRPH!=='function') throw Error();
+     resolve(frame);
+    }catch{frame.remove();reject(Error('Gantikan '+app+'.html dengan versi daripada pakej Cetak Mingguan.'));}
+   };
+   frame.src=app+'.html';document.body.append(frame);
+  });
+ }
+ function closePacket(){packet.replaceChildren();launch.focus();}
+ dialog.addEventListener('close',closePacket);
+ function dismiss(){dialog.close();closePacket();}
+ dialog.addEventListener('cancel',event=>{event.preventDefault();dismiss();});
+ $('print-cancel').onclick=dismiss;
+ $('print-confirm').onclick=()=>window.print();
+ launch.onclick=async()=>{
+  if(preparing)return;
+  load();
+  const chosen=weekRows($('print-scope').value==='filtered');
+  if(!chosen.length){$('print-status').textContent='Tiada RPH untuk pilihan cetakan ini.';return;}
+  preparing=true;launch.disabled=true;
+  const frames=new Map();packet.replaceChildren();
+  const draft=document.createDocumentFragment();
+  try {
+   for(const [i,r] of chosen.entries()){
+    $('print-status').textContent=`Menyediakan RPH ${i+1} daripada ${chosen.length}…`;
+    if(!frames.has(r.app))frames.set(r.app,await printFrame(r.app));
+    let source;
+    try { source=frames.get(r.app).contentWindow.renderWeeklyRPH(r.id); }
+    catch { throw Error(`RPH ${r.name} (${r.l.kelas || 'tanpa kelas'}, ${r.l.tarikh}) tidak dapat dibuka. Tiada cetakan separa disediakan.`); }
+    const lesson=node('article','',`weekly-print-lesson weekly-print-${r.app}`);
+    lesson.append(document.importNode(source,true));draft.append(lesson);
+   }
+   packet.append(draft);
+   await Promise.all([...packet.querySelectorAll('img')].map(img=>new Promise((resolve,reject)=>{
+    const verify=()=>img.naturalWidth ? resolve() : reject(Error('Logo RPH tidak dapat dimuatkan.'));
+    if(img.complete){verify();return;}
+    const timer=setTimeout(()=>reject(Error('Logo RPH mengambil masa terlalu lama.')),8000);
+    img.addEventListener('load',()=>{clearTimeout(timer);verify();},{once:true});
+    img.addEventListener('error',()=>{clearTimeout(timer);verify();},{once:true});
+   })));
+   $('print-status').textContent='';
+   dialog.querySelector('[data-print-summary]').textContent=`${chosen.length} RPH sedia dicetak (${chosen[0].l.tarikh} hingga ${chosen.at(-1).l.tarikh}).`;
+   dialog.showModal();
+  } catch(err){packet.replaceChildren();$('print-status').textContent=err.message||'Cetakan tidak dapat disediakan.';}
+  finally{for(const f of frames.values())f.remove();preparing=false;launch.disabled=false;}
+ };
  addEventListener('pageshow',load);addEventListener('focus',load);load();
 })();
 </script>
